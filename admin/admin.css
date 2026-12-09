@@ -450,3 +450,104 @@ select:focus {
    background: #fff0f4;
    transform: none;
 }
+
+/* ЦІНИ В СПИСКУ ТОВАРІВ */
+.price-chips {
+   display: flex;
+   gap: 10px;
+   margin-top: 8px;
+   flex-wrap: wrap;
+}
+.price-chip {
+   border: 2px solid #d0e2ea;
+   border-radius: 12px;
+   padding: 4px 14px;
+   display: flex;
+   flex-direction: column;
+   align-items: center;
+   line-height: 1.25;
+}
+.price-chip-label {
+   font-size: 10px;
+   font-weight: 800;
+   color: #6a838c;
+   text-transform: uppercase;
+}
+.price-chip b {
+   font-family: "Pacifico", cursive;
+   font-weight: 400;
+   font-size: 17px;
+   color: #4a6f7c;
+}
+.price-chip.retail {
+   border-color: var(--teal);
+   background: var(--teal-light);
+}
+.price-chip.retail b {
+   color: var(--teal-dark);
+}
+.price-chip.missing {
+   border-color: #e03b3b;
+   background: #fff5f5;
+}
+.price-chip.missing b {
+   color: #e03b3b;
+   font-size: 14px;
+}
+.product-info .product-category {
+   display: block;
+   margin: 8px 0 0;
+}
+
+@media (max-width: 640px) {
+   .product-card {
+      display: grid;
+      grid-template-columns: 84px 1fr;
+      column-gap: 14px;
+      row-gap: 0;
+      align-items: start;
+      padding: 16px;
+   }
+   .product-card img {
+      grid-row: 1 / 3;
+      width: 84px;
+      height: 84px;
+   }
+   .product-info {
+      display: contents;
+   }
+   .product-info h4 {
+      grid-column: 2;
+      margin: 0 0 4px;
+   }
+   .product-info p {
+      grid-column: 2;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+   }
+   .price-chips {
+      grid-column: 1 / 3;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 14px;
+   }
+   .price-chip {
+      padding: 6px 10px;
+   }
+   .product-info .product-category {
+      grid-column: 1 / 3;
+      margin: 10px 0 0;
+   }
+   .card-actions {
+      grid-column: 1 / 3;
+      flex-direction: row;
+      margin-top: 14px;
+   }
+   .card-actions button {
+      flex: 1;
+      width: auto;
+   }
+}

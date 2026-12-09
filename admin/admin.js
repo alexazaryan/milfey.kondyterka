@@ -293,8 +293,10 @@ async function loadProducts() {
         <div class="product-info">
           <h4>${p.name}</h4>
           <p>${p.desc}</p>
-          <span class="product-price">Опт: ${p.price} грн</span>
-          <span class="product-price">${p.retailPrice ? "Роздріб: " + p.retailPrice + " грн" : '<span style="color:#e03b3b">Роздрібна ціна не вказана</span>'}</span>
+          <div class="price-chips">
+            <div class="price-chip"><span class="price-chip-label">Опт</span><b>${p.price} грн</b></div>
+            ${p.retailPrice ? `<div class="price-chip retail"><span class="price-chip-label">Роздріб</span><b>${p.retailPrice} грн</b></div>` : '<div class="price-chip missing"><span class="price-chip-label">Роздріб</span><b>не вказано</b></div>'}
+          </div>
           <span class="product-category">${CATEGORY_LABELS[p.category] || "—"}</span>
           ${p.badge === "new" ? '<span class="product-category" style="color:#3eb0d8">🆕 Новинка</span>' : ""}
           ${p.badge === "hit" ? '<span class="product-category" style="color:#ff6b9d">🔥 Хіт</span>' : ""}
