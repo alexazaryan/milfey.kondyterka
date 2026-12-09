@@ -175,6 +175,8 @@
          </div>
       </section>
 
+      <div id="modeBox" class="mode-box"></div>
+
       <section class="section" id="catalog">
          <div class="section-label">Наш асортимент</div>
          <h2 class="section-title">Всі смаки Milfey</h2>
@@ -500,41 +502,16 @@
                   <div class="delivery-info-title">
                      🚚 Доставка та самовивіз
                   </div>
-                  <div class="delivery-item">
-                     <span class="delivery-icon">📦</span>
-                     <div>
-                        <div class="delivery-name">
-                           Нова Пошта — від 900 грн
-                        </div>
-                        <div class="delivery-sub">
-                           Пакування за наш рахунок, доставка за ваш
-                        </div>
-                     </div>
-                  </div>
-                  <div class="delivery-item">
-                     <span class="delivery-icon">🏙️</span>
-                     <div>
-                        <div class="delivery-name">По Києву — від 1000 грн</div>
-                        <div class="delivery-sub">Доставка безкоштовна</div>
-                     </div>
-                  </div>
-                  <div class="delivery-item">
-                     <span class="delivery-icon">🏠</span>
-                     <div>
-                        <div class="delivery-name">Самовивіз</div>
-                        <div class="delivery-sub">
-                           вул. Вікентія Хвойки 18/14, корпус 9<br />Пн–Пт, з
-                           9:00 до 17:00
-                        </div>
-                     </div>
-                  </div>
+                  <div class="delivery-info-items"></div>
                </div>
                <div class="drawer-foot" id="drawerFoot" style="display: none">
                   <div class="total-row">
                      <span>Разом:</span><span id="totalPrice">0 грн</span>
                   </div>
+                  <div class="min-msg" id="minMsg" style="display: none"></div>
                   <button
                      class="btn-teal btn-full"
+                     id="checkoutBtn"
                      onclick="showScreen('screenOrder', 'right')"
                   >
                      Оформити замовлення →
@@ -555,6 +532,22 @@
                </div>
                <div class="drawer-body">
                   <div class="order-summary" id="orderSummary"></div>
+                  <div class="form-group">
+                     <label class="form-label">Спосіб отримання</label>
+                     <div class="delivery-choice" id="deliveryChoice"></div>
+                  </div>
+                  <div class="form-group" id="companyGroup">
+                     <label class="form-label"
+                        >Назва кав'ярні / компанії <span>*</span></label
+                     >
+                     <input
+                        class="form-input"
+                        id="fCompany"
+                        type="text"
+                        placeholder="Кав'ярня «Лате»"
+                        maxlength="80"
+                     />
+                  </div>
                   <div class="form-row">
                      <div class="form-group">
                         <label class="form-label">Ім'я <span>*</span></label>
@@ -606,7 +599,7 @@
                      />
                      <div class="form-note">Необов'язково</div>
                   </div>
-                  <div class="form-row">
+                  <div class="form-row" id="rowNova">
                      <div class="form-group">
                         <label class="form-label">Місто <span>*</span></label>
                         <input
@@ -630,6 +623,21 @@
                            maxlength="10"
                         />
                      </div>
+                  </div>
+                  <div class="form-group" id="groupAddress" style="display: none">
+                     <label class="form-label"
+                        >Адреса доставки по Києву <span>*</span></label
+                     >
+                     <input
+                        class="form-input"
+                        id="fAddress"
+                        type="text"
+                        placeholder="Вулиця, будинок"
+                        maxlength="100"
+                     />
+                  </div>
+                  <div class="pickup-note" id="pickupNote" style="display: none">
+                     🏠 Самовивіз: вул. Вікентія Хвойки 18/14, корпус 9<br />Пн–Пт, з 9:00 до 17:00
                   </div>
                   <div class="form-group">
                      <label class="form-label">Коментар</label>

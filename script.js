@@ -46,6 +46,139 @@ const CATEGORIES = [
 ];
 
 /* ======================
+   РЕЖИМИ ПОКУПКИ (для себе / для бізнесу)
+   ====================== */
+// Роздрібні замовлення поки закриті. Коли власниця внесе роздрібні ціни —
+// змінити false на true, і кнопка «Для себе» запрацює.
+const RETAIL_ENABLED = false;
+
+let shopMode = "business";
+try {
+   if (RETAIL_ENABLED && localStorage.getItem("milfeyMode") === "retail")
+      shopMode = "retail";
+} catch (e) {}
+
+// мінімальні суми (змінюються в адмінці)
+let orderRules = { minNova: 900, minPickup: 900, minKyiv: 1000 };
+
+let deliveryMethod = "nova"; // nova | pickup | kyiv
+
+function isRetail() {
+   return shopMode === "retail";
+}
+
+function priceOf(p) {
+   if (isRetail() && Number(p.retailPrice) > 0) return Number(p.retailPrice);
+   return Number(p.price);
+}
+
+function availableMethods() {
+   return isRetail() ? ["nova", "pickup"] : ["nova", "pickup", "kyiv"];
+}
+
+function minFor(method) {
+   if (isRetail()) return 0;
+   if (method === "nova") return orderRules.minNova;
+   if (method === "pickup") return orderRules.minPickup;
+   return orderRules.minKyiv;
+}
+
+function overallMin() {
+   return Math.min(...availableMethods().map(minFor));
+}
+
+function deliveryInfoHTML() {
+   const kyiv = !isRetail()
+      ? `<div class="delivery-item">
+        <span class="delivery-icon">🏙️</span>
+        <div>
+          <div class="delivery-name">По Києву — від ${orderRules.minKyiv} грн</div>
+          <div class="delivery-sub">Доставка безкоштовна</div>
+        </div>
+      </div>`
+      : "";
+   const novaMin = isRetail() ? "" : ` — від ${orderRules.minNova} грн`;
+   const pickMin = isRetail() ? "" : ` — від ${orderRules.minPickup} грн`;
+   return `
+      <div class="delivery-item">
+        <span class="delivery-icon">📦</span>
+        <div>
+          <div class="delivery-name">Нова Пошта${novaMin}</div>
+          <div class="delivery-sub">Пакування за наш рахунок, доставка за ваш</div>
+        </div>
+      </div>
+      ${kyiv}
+      <div class="delivery-item">
+        <span class="delivery-icon">🏠</span>
+        <div>
+          <div class="delivery-name">Самовивіз${pickMin}</div>
+          <div class="delivery-sub">вул. Вікентія Хвойки 18/14, корпус 9<br>Пн–Пт, з 9:00 до 17:00</div>
+        </div>
+      </div>`;
+}
+
+function renderModeUI() {
+   const box = document.getElementById("modeBox");
+   if (box) {
+      const big = catalogState.view === "categories";
+      box.className = big ? "mode-box" : "mode-box mode-box-small";
+      box.innerHTML = big
+         ? `<div class="mode-switch">
+        <button class="mode-btn ${isRetail() ? "active" : ""}" onclick="setMode('retail')">Для себе${RETAIL_ENABLED ? "" : '<span class="mode-soon">Скоро</span>'}</button>
+        <button class="mode-btn ${isRetail() ? "" : "active"}" onclick="setMode('business')">Для бізнесу</button>
+      </div>
+      <div class="mode-note" id="modeNote">${isRetail() ? "Роздрібні ціни" : `Оптові ціни діють при замовленні від ${orderRules.minNova} грн`}</div>`
+         : `<div class="mode-line">Режим: <b>${isRetail() ? "для себе" : "для бізнесу"}</b> · <a href="/" onclick="goHomeForMode(event)">змінити</a></div>`;
+   }
+   document
+      .querySelectorAll(".delivery-info-items")
+      .forEach((el) => (el.innerHTML = deliveryInfoHTML()));
+}
+
+window.goHomeForMode = function (e) {
+   e.preventDefault();
+   catalogState = { view: "categories", category: null, product: null };
+   pushRoute(catalogState);
+   renderProducts();
+   const m = document.getElementById("modeBox");
+   if (m) m.scrollIntoView({ behavior: "smooth", block: "center" });
+};
+
+window.setMode = function (mode) {
+   if (mode === "retail" && !RETAIL_ENABLED) {
+      const note = document.getElementById("modeNote");
+      if (note) {
+         note.textContent = "Роздрібні замовлення скоро запрацюють";
+         note.classList.add("mode-note-soon");
+         clearTimeout(window._modeNoteTimer);
+         window._modeNoteTimer = setTimeout(renderModeUI, 3500);
+      }
+      return;
+   }
+   shopMode = mode;
+   try {
+      localStorage.setItem("milfeyMode", mode);
+   } catch (e) {}
+   if (!availableMethods().includes(deliveryMethod)) deliveryMethod = "nova";
+   renderProducts();
+   updateCartUI();
+};
+
+async function loadOrderRules() {
+   try {
+      const snap = await getDoc(doc(db, "settings", "orderRules"));
+      if (snap.exists()) {
+         const d = snap.data();
+         ["minNova", "minPickup", "minKyiv"].forEach((k) => {
+            if (Number(d[k]) > 0) orderRules[k] = Number(d[k]);
+         });
+      }
+   } catch (e) {
+      console.error("Помилка завантаження мінімальних сум:", e);
+   }
+}
+
+/* ======================
    CART STATE
    ====================== */
 let cart = {};
@@ -163,6 +296,7 @@ async function loadCategoryCovers() {
 async function loadProducts() {
    try {
       await loadCategoryCovers();
+      await loadOrderRules();
       const q = query(collection(db, "products"), orderBy("createdAt", "desc"));
       const snapshot = await getDocs(q);
       products = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
@@ -206,6 +340,7 @@ function categoryInfo(id) {
    ====================== */
 function renderProducts() {
    const grid = document.getElementById("productGrid");
+   renderModeUI();
 
    if (catalogState.view === "categories") renderCategoriesView(grid);
    else if (catalogState.view === "list") {
@@ -329,7 +464,7 @@ function renderListView(grid) {
         <div class="card-name">${p.name}</div>
         <div class="card-desc">${truncate(p.desc, 60)}</div>
         <div class="card-footer">
-          <div class="price">${p.price} <small>грн</small></div>
+          <div class="price">${priceOf(p)} <small>грн</small></div>
           <span class="card-details-link">Детальніше →</span>
         </div>
       </div>
@@ -415,34 +550,14 @@ function renderDetailView(grid) {
         <div class="product-detail-weight">
           ${p.weight ? "Вага: " + p.weight + (p.unit ? " " + p.unit : "") : ""}
         </div>
-        <div class="product-detail-price">${p.price} <small>грн</small></div>
+        <div class="product-detail-price">${priceOf(p)} <small>грн</small></div>
        <button class="btn-teal btn-full ${cart[p.id] ? "added" : ""}" id="btn-${p.id}" onclick="addToCart('${p.id}')">${cart[p.id] ? "✓ Додано" : '<i class="ti ti-shopping-cart"></i> В кошик'}</button>
 
         <div class="detail-spacer"></div>
 
         <div class="product-detail-delivery">
           <div class="delivery-info-title">🚚 Доставка та самовивіз</div>
-          <div class="delivery-item">
-            <span class="delivery-icon">📦</span>
-            <div>
-              <div class="delivery-name">Нова Пошта — від 900 грн</div>
-              <div class="delivery-sub">Пакування за наш рахунок, доставка за ваш</div>
-            </div>
-          </div>
-          <div class="delivery-item">
-            <span class="delivery-icon">🏙️</span>
-            <div>
-              <div class="delivery-name">По Києву — від 1000 грн</div>
-              <div class="delivery-sub">Доставка безкоштовна</div>
-            </div>
-          </div>
-          <div class="delivery-item">
-            <span class="delivery-icon">🏠</span>
-            <div>
-              <div class="delivery-name">Самовивіз</div>
-              <div class="delivery-sub">вул. Вікентія Хвойки 18/14, корпус 9<br>Пн–Пт, з 9:00 до 17:00</div>
-            </div>
-          </div>
+          <div class="delivery-info-items">${deliveryInfoHTML()}</div>
         </div>
       </div>
     </div>`;
@@ -612,8 +727,8 @@ function renderCartItems() {
       body.innerHTML = `
       <div class="drawer-empty">
         <div style="font-size:56px;margin-bottom:16px;">🛒</div>
-        <p style="font-size:16px;font-weight:900;color:#1a3335;margin-bottom:8px;">Кошик порожній</p>
-        <p style="font-size:14px;color:#4a7a7c;">Додайте щось смачне<br>з нашого каталогу!</p>
+        <p style="font-size:16px;font-weight:900;color:#1a2d35;margin-bottom:8px;">Кошик порожній</p>
+        <p style="font-size:14px;color:#4a6f7c;">Додайте щось смачне<br>з нашого каталогу!</p>
         <button class="btn-teal" onclick="toggleCart()" style="margin-top:20px;padding:10px 24px;font-size:14px;">Перейти до каталогу</button>
       </div>`;
       foot.style.display = "none";
@@ -626,13 +741,14 @@ function renderCartItems() {
       const p = products.find((x) => x.id === id);
       if (!p) return;
       const qty = cart[id];
-      sum += p.price * qty;
+      const pr = priceOf(p);
+      sum += pr * qty;
       html += `
       <div class="cart-item">
         <div class="cart-item-icon"><img src="${getMainPhoto(p)}" alt="${p.name}" style="width:100%;height:100%;object-fit:cover;border-radius:10px;" /></div>
         <div class="cart-item-info">
           <div class="cart-item-name">${p.name}</div>
-          <div class="cart-item-price">${p.price} грн × ${qty} = ${p.price * qty} грн</div>
+          <div class="cart-item-price">${pr} грн × ${qty} = ${pr * qty} грн</div>
         </div>
         <div class="qty-ctrl">
           <button class="qty-btn" onclick="changeQty('${id}',-1)">−</button>
@@ -645,6 +761,7 @@ function renderCartItems() {
    body.innerHTML = html;
    foot.style.display = "";
    document.getElementById("totalPrice").textContent = sum + " грн";
+   updateCartMinState(sum);
 }
 
 /* ======================
@@ -669,7 +786,10 @@ window.showScreen = function (toId, dir) {
          s.id === toId ? "active" : dir === "right" ? "left" : "right",
       );
    });
-   if (toId === "screenOrder") fillOrderSummary();
+   if (toId === "screenOrder") {
+      fillOrderSummary();
+      renderDeliveryChoice();
+   }
 };
 
 function fillOrderSummary() {
@@ -680,12 +800,87 @@ function fillOrderSummary() {
       const p = products.find((x) => x.id === id);
       if (!p) return;
       const qty = cart[id];
-      sum += p.price * qty;
-      html += `<div class="order-summary-item"><span>${p.name} × ${qty}</span><span>${p.price * qty} грн</span></div>`;
+      const pr = priceOf(p);
+      sum += pr * qty;
+      html += `<div class="order-summary-item"><span>${p.name} × ${qty}</span><span>${pr * qty} грн</span></div>`;
    });
    html += `<div class="order-summary-total"><span>Разом</span><span>${sum} грн</span></div>`;
    document.getElementById("orderSummary").innerHTML =
       '<div class="order-summary-title">Ваше замовлення</div>' + html;
+}
+
+/* ======================
+   МІНІМАЛЬНА СУМА + СПОСІБ ДОСТАВКИ
+   ====================== */
+function updateCartMinState(sum) {
+   const btn = document.getElementById("checkoutBtn");
+   const msg = document.getElementById("minMsg");
+   if (!btn || !msg) return;
+   const need = overallMin();
+   if (sum < need) {
+      btn.disabled = true;
+      msg.style.display = "block";
+      msg.textContent = `Мінімальна сума ${need} грн. Додайте ще на ${need - sum} грн`;
+   } else {
+      btn.disabled = false;
+      msg.style.display = "none";
+   }
+}
+
+function cartTotal() {
+   let sum = 0;
+   Object.keys(cart).forEach((id) => {
+      const p = products.find((x) => x.id === id);
+      if (p) sum += priceOf(p) * cart[id];
+   });
+   return sum;
+}
+
+const METHOD_LABELS = {
+   nova: "📦 Нова Пошта",
+   pickup: "🏠 Самовивіз",
+   kyiv: "🏙️ По Києву",
+};
+
+function renderDeliveryChoice() {
+   const wrap = document.getElementById("deliveryChoice");
+   if (!wrap) return;
+   const sum = cartTotal();
+   const methods = availableMethods();
+   if (!methods.includes(deliveryMethod) || sum < minFor(deliveryMethod)) {
+      const ok = methods.find((m) => sum >= minFor(m));
+      deliveryMethod = ok || "nova";
+   }
+   wrap.innerHTML = methods
+      .map((m) => {
+         const locked = sum < minFor(m);
+         const note = locked
+            ? `<small>від ${minFor(m)} грн</small>`
+            : m === "kyiv"
+              ? "<small>безкоштовно</small>"
+              : "";
+         return `<button type="button" class="delivery-opt ${m === deliveryMethod ? "active" : ""} ${locked ? "locked" : ""}" ${locked ? "disabled" : ""} onclick="chooseDelivery('${m}')">${METHOD_LABELS[m]}${note}</button>`;
+      })
+      .join("");
+   const co = document.getElementById("companyGroup");
+   if (co) co.style.display = isRetail() ? "none" : "";
+   applyDeliveryFields();
+}
+
+window.chooseDelivery = function (m) {
+   if (cartTotal() < minFor(m)) return;
+   deliveryMethod = m;
+   renderDeliveryChoice();
+};
+
+function applyDeliveryFields() {
+   const show = (id, on) => {
+      const el = document.getElementById(id);
+      if (el) el.style.display = on ? "" : "none";
+   };
+   show("rowNova", deliveryMethod === "nova");
+   show("groupAddress", deliveryMethod === "kyiv");
+   show("pickupNote", deliveryMethod === "pickup");
 }
 
 /* ======================
@@ -699,13 +894,17 @@ async function sendToTelegram(text) {
    ORDER FORM
    ====================== */
 window.submitOrder = async function () {
-   const fields = [
-      { id: "fName" },
-      { id: "fLastName" },
-      { id: "fPhone" },
-      { id: "fCity" },
-      { id: "fNova" },
-   ];
+   const sum = cartTotal();
+   const min = minFor(deliveryMethod);
+   if (sum < min) {
+      renderDeliveryChoice();
+      return;
+   }
+
+   const fields = [{ id: "fName" }, { id: "fLastName" }, { id: "fPhone" }];
+   if (deliveryMethod === "nova") fields.push({ id: "fCity" }, { id: "fNova" });
+   if (deliveryMethod === "kyiv") fields.push({ id: "fAddress" });
+   if (!isRetail()) fields.push({ id: "fCompany" });
 
    let hasError = false;
    fields.forEach((f) => {
@@ -724,32 +923,44 @@ window.submitOrder = async function () {
 
    if (hasError) return;
 
-   const name = document.getElementById("fName").value.trim();
-   const lastName = document.getElementById("fLastName").value.trim();
-   const phone = document.getElementById("fPhone").value.trim();
-   const email = document.getElementById("fEmail").value.trim();
-   const city = document.getElementById("fCity").value.trim();
-   const nova = document.getElementById("fNova").value.trim();
-   const comment = document.getElementById("fComment").value.trim();
+   const val = (id) => document.getElementById(id).value.trim();
+   const name = val("fName");
+   const lastName = val("fLastName");
+   const phone = val("fPhone");
+   const email = val("fEmail");
+   const comment = val("fComment");
 
-   let orderText = `🛒 <b>Нове замовлення!</b>\n\n`;
+   let orderText = `🛒 <b>Нове замовлення!</b>\n`;
+   orderText += isRetail()
+      ? `🧁 <b>Тип:</b> Роздріб (для себе)\n\n`
+      : `🏢 <b>Тип:</b> Для бізнесу (опт)\n\n`;
    orderText += `👤 <b>Клієнт:</b> ${name} ${lastName}\n`;
+   if (!isRetail()) orderText += `🏪 <b>Заклад / компанія:</b> ${val("fCompany")}\n`;
    orderText += `📞 <b>Телефон:</b> ${phone}\n`;
    if (email) orderText += `✉️ <b>Email:</b> ${email}\n`;
-   orderText += `📍 <b>Місто:</b> ${city}\n`;
-   orderText += `📦 <b>Відділення НП:</b> ${nova}\n`;
+   if (deliveryMethod === "nova") {
+      orderText += `🚚 <b>Доставка:</b> Нова Пошта\n`;
+      orderText += `📍 <b>Місто:</b> ${val("fCity")}\n`;
+      orderText += `📦 <b>Відділення НП:</b> ${val("fNova")}\n`;
+   } else if (deliveryMethod === "kyiv") {
+      orderText += `🚚 <b>Доставка:</b> По Києву (безкоштовно)\n`;
+      orderText += `📍 <b>Адреса:</b> ${val("fAddress")}\n`;
+   } else {
+      orderText += `🚚 <b>Доставка:</b> Самовивіз\n`;
+   }
    if (comment) orderText += `💬 <b>Коментар:</b> ${comment}\n`;
    orderText += `\n🧇 <b>Товари:</b>\n`;
 
-   let sum = 0;
+   let total = 0;
    Object.keys(cart).forEach((id) => {
       const p = products.find((x) => x.id === id);
       if (!p) return;
       const qty = cart[id];
-      sum += p.price * qty;
-      orderText += `• ${p.name} × ${qty} = ${p.price * qty} грн\n`;
+      const pr = priceOf(p);
+      total += pr * qty;
+      orderText += `• ${p.name} × ${qty} = ${pr * qty} грн\n`;
    });
-   orderText += `\n💰 <b>Разом: ${sum} грн</b>`;
+   orderText += `\n💰 <b>Разом: ${total} грн</b>`;
 
    await sendToTelegram(orderText);
 
@@ -846,6 +1057,7 @@ function initSwipeBack() {
    INIT
    ====================== */
 initPhone();
+renderModeUI();
 renderCartItems();
 loadProducts();
 initSwipeBack();

@@ -9,11 +9,11 @@
 }
 
 :root {
-   --teal: #3bbec4;
-   --teal-dark: #2a9aa0;
-   --teal-light: #e6f7f8;
+   --teal: #3eb0d8;
+   --teal-dark: #2c8db0;
+   --teal-light: #e6f3f8;
    --cream: #fff8e7;
-   --text: #1a3335;
+   --text: #1a2d35;
    --white: #ffffff;
    --pink: #ff6b9d;
    --yellow: #ffd93d;
@@ -385,7 +385,7 @@ body {
 }
 .products-empty-sub {
    font-size: 15px;
-   color: #5a8a8c;
+   color: #5a7f8c;
    font-weight: 600;
 }
 
@@ -468,12 +468,12 @@ body {
 .card-name {
    font-weight: 900;
    font-size: 17px;
-   color: #0f2426;
+   color: #0f1f26;
    margin-bottom: 5px;
 }
 .card-sub {
    font-size: 13px;
-   color: #4a7a7c;
+   color: #4a6f7c;
    font-weight: 700;
    margin-bottom: 16px;
    line-height: 1.5;
@@ -494,7 +494,7 @@ body {
 .price small {
    font-family: "Nunito", sans-serif;
    font-size: 13px;
-   color: #7a9a9c;
+   color: #7a939c;
 }
 .add-btn {
    background: var(--teal);
@@ -674,7 +674,7 @@ body {
 .modal-body p {
    font-size: 15px;
    line-height: 1.8;
-   color: #2a5052;
+   color: #2a4752;
    font-weight: 700;
    margin-bottom: 14px;
 }
@@ -702,7 +702,7 @@ body {
    justify-content: space-between;
    font-size: 14px;
    font-weight: 700;
-   color: #1a3335;
+   color: #1a2d35;
    padding: 3px 0;
 }
 .order-summary-total {
@@ -711,7 +711,7 @@ body {
    font-size: 16px;
    font-weight: 900;
    color: var(--teal-dark);
-   border-top: 1px solid rgba(42, 154, 160, 0.3);
+   border-top: 1px solid rgba(44, 141, 176, 0.3);
    margin-top: 8px;
    padding-top: 8px;
 }
@@ -722,7 +722,7 @@ body {
    display: block;
    font-size: 13px;
    font-weight: 900;
-   color: #1a3335;
+   color: #1a2d35;
    margin-bottom: 6px;
 }
 .form-label span {
@@ -731,12 +731,12 @@ body {
 .form-input {
    width: 100%;
    padding: 12px 16px;
-   border: 2px solid #d0e8ea;
+   border: 2px solid #d0e2ea;
    border-radius: 12px;
    font-family: "Nunito", sans-serif;
    font-size: 15px;
    font-weight: 600;
-   color: #1a3335;
+   color: #1a2d35;
    background: white;
    transition: border-color 0.2s;
    outline: none;
@@ -745,7 +745,7 @@ body {
    border-color: var(--teal);
 }
 .form-input::placeholder {
-   color: #a0b8ba;
+   color: #a0b2ba;
 }
 .form-input.error {
    border-color: #ff4d4d;
@@ -758,7 +758,7 @@ body {
 }
 .form-note {
    font-size: 12px;
-   color: #6a8a8c;
+   color: #6a838c;
    font-weight: 600;
    margin-top: 4px;
 }
@@ -899,7 +899,7 @@ body {
 .cart-item-name {
    font-weight: 800;
    font-size: 14px;
-   color: #1a3335;
+   color: #1a2d35;
 }
 .cart-item-price {
    font-size: 13px;
@@ -938,7 +938,7 @@ body {
    font-size: 15px;
    min-width: 18px;
    text-align: center;
-   color: #1a3335;
+   color: #1a2d35;
 }
 .drawer-foot {
    padding: 20px 24px;
@@ -950,7 +950,7 @@ body {
    justify-content: space-between;
    font-weight: 900;
    font-size: 18px;
-   color: #1a3335;
+   color: #1a2d35;
    margin-bottom: 16px;
 }
 .success-body {
@@ -970,14 +970,14 @@ body {
 .success-text {
    font-size: 14px;
    font-weight: 600;
-   color: #4a6a6c;
+   color: #4a636c;
    line-height: 1.7;
    margin-bottom: 10px;
 }
 .success-text.bold {
    font-size: 16px;
    font-weight: 900;
-   color: #1a3335;
+   color: #1a2d35;
 }
 .success-text a {
    color: var(--teal-dark);
@@ -1081,7 +1081,7 @@ body {
    font-size: 24px;
    align-items: center;
    justify-content: center;
-   box-shadow: 0 4px 16px rgba(59, 190, 196, 0.5);
+   box-shadow: 0 4px 16px rgba(62, 176, 216, 0.5);
    z-index: 999;
    text-decoration: none;
 }
@@ -1116,7 +1116,7 @@ body {
 /* вес */
 .card-meta {
    font-size: 12px;
-   color: #7a9a9c;
+   color: #7a939c;
    font-weight: 700;
    margin-bottom: 10px;
    display: flex;
@@ -1197,7 +1197,7 @@ body {
    padding: 0 22px 20px;
    font-size: 14px;
    line-height: 1.6;
-   color: #4a7a7c;
+   color: #4a6f7c;
    font-weight: 600;
 }
 
@@ -1223,7 +1223,7 @@ body {
    padding: 8px 0;
 }
 .delivery-item + .delivery-item {
-   border-top: 1px solid rgba(42, 154, 160, 0.15);
+   border-top: 1px solid rgba(44, 141, 176, 0.15);
 }
 .delivery-icon {
    font-size: 18px;
@@ -1233,11 +1233,11 @@ body {
 .delivery-name {
    font-weight: 800;
    font-size: 13.5px;
-   color: #1a3335;
+   color: #1a2d35;
 }
 .delivery-sub {
    font-size: 12px;
-   color: #4a7a7c;
+   color: #4a6f7c;
    font-weight: 600;
    line-height: 1.5;
    margin-top: 2px;
@@ -1384,13 +1384,13 @@ body {
 }
 .time-btn {
    background: white;
-   border: 2px solid #d0e8ea;
+   border: 2px solid #d0e2ea;
    border-radius: var(--radius-btn);
    padding: 8px 16px;
    font-family: "Nunito", sans-serif;
    font-weight: 700;
    font-size: 13px;
-   color: #1a3335;
+   color: #1a2d35;
    cursor: pointer;
    transition:
       border-color 0.15s,
@@ -1518,7 +1518,7 @@ body {
 }
 .catalog-breadcrumbs {
    font-size: 12px;
-   color: #7a9a9c;
+   color: #7a939c;
    font-weight: 700;
    margin: -18px 0 24px 52px;
 }
@@ -1663,9 +1663,9 @@ body {
 .category-cover[data-cat="pechyvo"] {
    background-image: linear-gradient(
       160deg,
-      #e0f7f6 0%,
-      #5fd6cd 55%,
-      #2a9aa0 100%
+      #e0f3f7 0%,
+      #66d9eb 55%,
+      #2c8db0 100%
    );
 }
 .category-cover.has-photo {
@@ -1698,8 +1698,8 @@ body {
    inset: 0;
    background: linear-gradient(
       180deg,
-      rgba(15, 36, 38, 0.1) 0%,
-      rgba(15, 36, 38, 0.5) 100%
+      rgba(15, 31, 38, 0.1) 0%,
+      rgba(15, 31, 38, 0.5) 100%
    );
 }
 .category-cover-content {
@@ -1759,7 +1759,7 @@ body {
    font-weight: 800;
    letter-spacing: 0.5px;
    text-transform: uppercase;
-   color: #7a9a9c;
+   color: #7a939c;
    margin-bottom: 4px;
 }
 
@@ -1812,7 +1812,7 @@ body {
 .lightbox-overlay {
    position: fixed;
    inset: 0;
-   background: rgba(10, 20, 20, 0.92);
+   background: rgba(10, 18, 20, 0.92);
    z-index: 999;
    display: flex;
    align-items: center;
@@ -1929,7 +1929,7 @@ body {
 }
 .product-detail-breadcrumbs {
    font-size: 12px;
-   color: #7a9a9c;
+   color: #7a939c;
    font-weight: 700;
    margin-bottom: 12px;
 }
@@ -1942,14 +1942,14 @@ body {
 }
 .product-detail-desc {
    font-size: 14px;
-   color: #4a7a7c;
+   color: #4a6f7c;
    font-weight: 600;
    line-height: 1.7;
    margin-bottom: 18px;
 }
 .product-detail-weight {
    font-size: 13px;
-   color: #7a9a9c;
+   color: #7a939c;
    font-weight: 700;
    margin-bottom: 6px;
 }
@@ -1962,7 +1962,7 @@ body {
 .product-detail-price small {
    font-family: "Nunito", sans-serif;
    font-size: 14px;
-   color: #7a9a9c;
+   color: #7a939c;
 }
 .detail-spacer {
    display: none;
@@ -2010,7 +2010,7 @@ select {
    width: 100%;
    padding: 12px 16px;
    border-radius: 14px;
-   border: 2px solid #d0e8ea;
+   border: 2px solid #d0e2ea;
    background: #fafefe;
    font-family: "Nunito", sans-serif;
    font-size: 15px;
@@ -2025,7 +2025,7 @@ select:focus {
 .select-label {
    font-size: 12px;
    font-weight: 800;
-   color: #7a9a9c;
+   color: #7a939c;
    margin-bottom: 2px;
 }
 
@@ -2062,7 +2062,7 @@ select:focus {
 /* категории товара  */
 .card-desc {
    font-size: 12px;
-   color: #7a9a9c;
+   color: #7a939c;
    font-weight: 600;
    margin-bottom: 10px;
    line-height: 1.4;
@@ -2075,7 +2075,7 @@ select:focus {
 .card-name {
    font-weight: 900;
    font-size: 17px;
-   color: #0f2426;
+   color: #0f1f26;
    margin-bottom: 5px;
    display: -webkit-box;
    -webkit-line-clamp: 2;
@@ -2085,7 +2085,7 @@ select:focus {
 }
 .card-desc {
    font-size: 12px;
-   color: #7a9a9c;
+   color: #7a939c;
    font-weight: 600;
    margin-bottom: 10px;
    line-height: 1.4;
@@ -2114,4 +2114,142 @@ select:focus {
       color: white;
       cursor: pointer;
    }
+}
+
+/* ======================
+   РЕЖИМИ ПОКУПКИ
+   ====================== */
+.mode-box {
+   background: var(--cream);
+   padding: 8px 16px 4px;
+   text-align: center;
+}
+.mode-switch {
+   display: flex;
+   gap: 4px;
+   padding: 4px;
+   background: #fff;
+   border: 2px solid #3a64a0;
+   border-radius: 50px;
+   box-shadow: 0 4px 14px rgba(58, 100, 160, 0.25);
+   max-width: 420px;
+   margin: 0 auto;
+}
+.mode-btn {
+   flex: 1;
+   padding: 11px 0;
+   border: none;
+   border-radius: 50px;
+   background: transparent;
+   color: #3a64a0;
+   font-family: "Nunito", sans-serif;
+   font-weight: 900;
+   font-size: 15px;
+   cursor: pointer;
+   transition: background 0.15s;
+}
+.mode-btn.active {
+   background: #3a64a0;
+   color: #fff;
+}
+.mode-soon {
+   display: inline-block;
+   margin-left: 6px;
+   padding: 2px 7px;
+   border-radius: 20px;
+   background: #e8eef7;
+   color: #3a64a0;
+   font-size: 10px;
+   font-weight: 900;
+   vertical-align: middle;
+   text-transform: uppercase;
+   letter-spacing: 0.5px;
+}
+.mode-note {
+   margin-top: 8px;
+   font-size: 12px;
+   font-weight: 700;
+   color: #47696c;
+   min-height: 18px;
+}
+.mode-note-soon {
+   color: #3a64a0;
+}
+.mode-box-small {
+   padding: 6px 16px 0;
+}
+.mode-line {
+   font-size: 12.5px;
+   font-weight: 700;
+   color: #47696c;
+}
+.mode-line b {
+   color: #3a64a0;
+}
+.mode-line a {
+   color: #3a64a0;
+   font-weight: 900;
+   text-decoration: underline;
+}
+
+.delivery-info-items {
+   display: block;
+}
+.min-msg {
+   background: #fff3d6;
+   color: #8a5a00;
+   border-radius: 10px;
+   padding: 9px 12px;
+   font-size: 13px;
+   font-weight: 800;
+   text-align: center;
+   margin-bottom: 8px;
+}
+.btn-teal:disabled {
+   background: #b9c9d2;
+   cursor: not-allowed;
+   transform: none;
+}
+.delivery-choice {
+   display: flex;
+   flex-direction: column;
+   gap: 8px;
+}
+.delivery-opt {
+   display: flex;
+   justify-content: space-between;
+   align-items: center;
+   padding: 12px 16px;
+   border: 2px solid #d0e2ea;
+   border-radius: 12px;
+   background: #fff;
+   color: #1a2d35;
+   font-family: "Nunito", sans-serif;
+   font-size: 14px;
+   font-weight: 800;
+   cursor: pointer;
+   text-align: left;
+}
+.delivery-opt small {
+   font-size: 12px;
+   font-weight: 700;
+   color: #6a838c;
+}
+.delivery-opt.active {
+   border-color: var(--teal);
+   background: var(--teal-light);
+}
+.delivery-opt.locked {
+   opacity: 0.55;
+   cursor: not-allowed;
+}
+.pickup-note {
+   background: var(--teal-light);
+   border-radius: 12px;
+   padding: 12px 16px;
+   font-size: 13px;
+   font-weight: 700;
+   color: #1a2d35;
+   line-height: 1.5;
+   margin-bottom: 16px;
 }
