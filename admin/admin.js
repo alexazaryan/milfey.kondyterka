@@ -67,6 +67,7 @@ function showAdmin() {
    document.getElementById("admin-screen").style.display = "block";
    loadProducts();
    loadCoverPhotos();
+   loadOrderRulesAdmin();
 }
 
 /* ===================== СТИСНЕННЯ ФОТО ===================== */
@@ -107,7 +108,7 @@ async function uploadPhoto(file) {
 
 /* ===================== ДОДАТИ / ОНОВИТИ ТОВАР ===================== */
 function clearFieldErrors() {
-   ["p-name", "p-desc", "p-price", "p-weight"].forEach((id) => {
+   ["p-name", "p-desc", "p-price", "p-retail", "p-weight"].forEach((id) => {
       document.getElementById(id).classList.remove("field-error");
    });
    document
@@ -119,6 +120,7 @@ window.saveProduct = async function () {
    const name = document.getElementById("p-name").value.trim();
    const desc = document.getElementById("p-desc").value.trim();
    const price = document.getElementById("p-price").value.trim();
+   const retailPrice = document.getElementById("p-retail").value.trim();
    const weight = document.getElementById("p-weight").value.trim();
    const unit = document.getElementById("p-unit").value;
    const category = document.getElementById("p-category").value;
@@ -148,8 +150,12 @@ window.saveProduct = async function () {
       document.getElementById("p-desc").classList.add("field-error");
       hasError = true;
    }
-   if (!price) {
+   if (!price || Number(price) <= 0) {
       document.getElementById("p-price").classList.add("field-error");
+      hasError = true;
+   }
+   if (!retailPrice || Number(retailPrice) <= 0) {
+      document.getElementById("p-retail").classList.add("field-error");
       hasError = true;
    }
    if (!weight) {
@@ -198,6 +204,7 @@ window.saveProduct = async function () {
          name,
          desc,
          price: Number(price),
+         retailPrice: Number(retailPrice),
          weight,
          unit,
          category,
@@ -235,6 +242,7 @@ function resetForm() {
    document.getElementById("p-name").value = "";
    document.getElementById("p-desc").value = "";
    document.getElementById("p-price").value = "";
+   document.getElementById("p-retail").value = "";
    document.getElementById("p-weight").value = "";
    document.getElementById("p-unit").value = "кг";
    document.getElementById("p-category").value = "tort";
@@ -285,9 +293,10 @@ async function loadProducts() {
         <div class="product-info">
           <h4>${p.name}</h4>
           <p>${p.desc}</p>
-          <span class="product-price">${p.price} грн</span>
+          <span class="product-price">Опт: ${p.price} грн</span>
+          <span class="product-price">${p.retailPrice ? "Роздріб: " + p.retailPrice + " грн" : '<span style="color:#e03b3b">Роздрібна ціна не вказана</span>'}</span>
           <span class="product-category">${CATEGORY_LABELS[p.category] || "—"}</span>
-          ${p.badge === "new" ? '<span class="product-category" style="color:#3bbec4">🆕 Новинка</span>' : ""}
+          ${p.badge === "new" ? '<span class="product-category" style="color:#3eb0d8">🆕 Новинка</span>' : ""}
           ${p.badge === "hit" ? '<span class="product-category" style="color:#ff6b9d">🔥 Хіт</span>' : ""}
         </div>
         <div class="card-actions">
@@ -337,6 +346,7 @@ window.editProduct = async function (id) {
    document.getElementById("p-name").value = p.name || "";
    document.getElementById("p-desc").value = p.desc || "";
    document.getElementById("p-price").value = p.price || "";
+   document.getElementById("p-retail").value = p.retailPrice || "";
    document.getElementById("p-weight").value = p.weight || "";
    document.getElementById("p-unit").value = p.unit || "кг";
    document.getElementById("p-category").value = p.category || "tort";
@@ -374,6 +384,9 @@ document.getElementById("p-desc").addEventListener("input", function () {
    this.classList.remove("field-error");
 });
 document.getElementById("p-price").addEventListener("input", function () {
+   this.classList.remove("field-error");
+});
+document.getElementById("p-retail").addEventListener("input", function () {
    this.classList.remove("field-error");
 });
 document.getElementById("p-weight").addEventListener("input", function () {
@@ -474,6 +487,56 @@ window.saveCoverPhotos = async function () {
       });
 
       status.textContent = "✅ Обкладинки збережено!";
+      status.className = "form-status success";
+      setTimeout(() => {
+         status.textContent = "";
+         status.className = "form-status";
+      }, 4000);
+   } catch (e) {
+      status.textContent = "❌ Помилка: " + e.message;
+      status.className = "form-status error";
+   }
+};
+
+
+/* ===================== МІНІМАЛЬНІ СУМИ ЗАМОВЛЕННЯ ===================== */
+window.toggleRulesAccordion = function () {
+   const body = document.getElementById("rules-accordion-body");
+   const arrow = document.getElementById("rules-accordion-arrow");
+   const isOpen = body.classList.toggle("open");
+   arrow.textContent = isOpen ? "▴" : "▾";
+};
+
+async function loadOrderRulesAdmin() {
+   const def = { minNova: 900, minPickup: 900, minKyiv: 1000 };
+   try {
+      const snap = await getDoc(doc(db, "settings", "orderRules"));
+      if (snap.exists()) Object.assign(def, snap.data());
+   } catch (e) {
+      console.error("Помилка завантаження мінімальних сум:", e);
+   }
+   document.getElementById("rule-nova").value = def.minNova;
+   document.getElementById("rule-pickup").value = def.minPickup;
+   document.getElementById("rule-kyiv").value = def.minKyiv;
+}
+
+window.saveOrderRules = async function () {
+   const status = document.getElementById("rules-status");
+   const minNova = Number(document.getElementById("rule-nova").value);
+   const minPickup = Number(document.getElementById("rule-pickup").value);
+   const minKyiv = Number(document.getElementById("rule-kyiv").value);
+   if (!(minNova > 0) || !(minPickup > 0) || !(minKyiv > 0)) {
+      status.textContent = "⚠️ Вкажіть суму більше 0 у кожному полі";
+      status.className = "form-status error";
+      return;
+   }
+   try {
+      await setDoc(doc(db, "settings", "orderRules"), {
+         minNova,
+         minPickup,
+         minKyiv,
+      });
+      status.textContent = "✅ Суми збережено!";
       status.className = "form-status success";
       setTimeout(() => {
          status.textContent = "";

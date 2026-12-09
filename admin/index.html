@@ -57,7 +57,7 @@
                   >
                </div>
                <div class="accordion-body" id="cover-accordion-body">
-                  <p style="font-size: 13px; color: #7a9a9c; font-weight: 600">
+                  <p style="font-size: 13px; color: #7a939c; font-weight: 600">
                      Якщо не вибрати фото — використовується автоматичне (з
                      першого товару категорії) або колір за замовчуванням.
                   </p>
@@ -147,6 +147,32 @@
                </div>
             </div>
 
+            <!-- МІНІМАЛЬНІ СУМИ ЗАМОВЛЕННЯ -->
+            <div class="admin-form">
+               <div class="accordion-header" onclick="toggleRulesAccordion()">
+                  <h3 style="margin: 0">Мінімальні суми замовлення</h3>
+                  <span class="accordion-arrow" id="rules-accordion-arrow"
+                     >▾</span
+                  >
+               </div>
+               <div class="accordion-body" id="rules-accordion-body">
+                  <p style="font-size: 13px; color: #7a939c; font-weight: 600">
+                     Діють для режиму «Для бізнесу». Покупець не зможе оформити
+                     замовлення на меншу суму.
+                  </p>
+                  <label class="select-label">🚚 Нова Пошта (грн)</label>
+                  <input type="number" id="rule-nova" min="0" />
+                  <label class="select-label">🏠 Самовивіз (грн)</label>
+                  <input type="number" id="rule-pickup" min="0" />
+                  <label class="select-label">🏙️ По Києву (грн)</label>
+                  <input type="number" id="rule-kyiv" min="0" />
+                  <button id="save-rules-btn" onclick="saveOrderRules()">
+                     Зберегти суми
+                  </button>
+                  <p id="rules-status" class="form-status"></p>
+               </div>
+            </div>
+
             <!-- ФОРМА ДОДАВАННЯ -->
             <div class="admin-form">
                <h3 id="form-title">Додати товар</h3>
@@ -173,7 +199,13 @@
                <input
                   type="number"
                   id="p-price"
-                  placeholder="Ціна (грн)"
+                  placeholder="Оптова ціна (грн) — для бізнесу"
+                  min="0"
+               />
+               <input
+                  type="number"
+                  id="p-retail"
+                  placeholder="Роздрібна ціна (грн) — для себе"
                   min="0"
                />
 
