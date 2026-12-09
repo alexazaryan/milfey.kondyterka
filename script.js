@@ -120,29 +120,30 @@ function deliveryInfoHTML() {
 function renderModeUI() {
    const box = document.getElementById("modeBox");
    if (box) {
-      const big = catalogState.view === "categories";
-      box.className = big ? "mode-box" : "mode-box mode-box-small";
-      box.innerHTML = big
-         ? `<div class="mode-switch">
+      box.className = "mode-box";
+      box.innerHTML = `<div class="mode-switch">
         <button class="mode-btn ${isRetail() ? "active" : ""}" onclick="setMode('retail')">Для себе${RETAIL_ENABLED ? "" : '<span class="mode-soon">Скоро</span>'}</button>
         <button class="mode-btn ${isRetail() ? "" : "active"}" onclick="setMode('business')">Для бізнесу</button>
       </div>
-      <div class="mode-note" id="modeNote">${isRetail() ? "Роздрібні ціни" : `Оптові ціни діють при замовленні від ${orderRules.minNova} грн`}</div>`
-         : `<div class="mode-line">Режим: <b>${isRetail() ? "для себе" : "для бізнесу"}</b> · <a href="/" onclick="goHomeForMode(event)">змінити</a></div>`;
+      <div class="mode-note" id="modeNote">${isRetail() ? "Роздрібні ціни" : `Оптові ціни діють при замовленні від ${orderRules.minNova} грн`}</div>`;
+   }
+   const ml = document.getElementById("cartModeLine");
+   if (ml) {
+      ml.className = "cart-mode-line" + (isRetail() ? " retail" : "");
+      ml.textContent = isRetail()
+         ? "🧁 Роздрібні ціни (для себе)"
+         : "🏢 Оптові ціни (для бізнесу)";
    }
    document
       .querySelectorAll(".delivery-info-items")
       .forEach((el) => (el.innerHTML = deliveryInfoHTML()));
 }
 
-window.goHomeForMode = function (e) {
-   e.preventDefault();
-   catalogState = { view: "categories", category: null, product: null };
-   pushRoute(catalogState);
-   renderProducts();
-   const m = document.getElementById("modeBox");
-   if (m) m.scrollIntoView({ behavior: "smooth", block: "center" });
-};
+function modeTagHTML() {
+   return isRetail()
+      ? '<span class="mode-tag retail">РОЗДРІБ</span>'
+      : '<span class="mode-tag">ОПТ</span>';
+}
 
 window.setMode = function (mode) {
    if (mode === "retail" && !RETAIL_ENABLED) {
@@ -464,7 +465,7 @@ function renderListView(grid) {
         <div class="card-name">${p.name}</div>
         <div class="card-desc">${truncate(p.desc, 60)}</div>
         <div class="card-footer">
-          <div class="price">${priceOf(p)} <small>грн</small></div>
+          <div class="price">${priceOf(p)} <small>грн</small>${modeTagHTML()}</div>
           <span class="card-details-link">Детальніше →</span>
         </div>
       </div>
@@ -550,7 +551,7 @@ function renderDetailView(grid) {
         <div class="product-detail-weight">
           ${p.weight ? "Вага: " + p.weight + (p.unit ? " " + p.unit : "") : ""}
         </div>
-        <div class="product-detail-price">${priceOf(p)} <small>грн</small></div>
+        <div class="product-detail-price">${priceOf(p)} <small>грн</small>${modeTagHTML()}</div>
        <button class="btn-teal btn-full ${cart[p.id] ? "added" : ""}" id="btn-${p.id}" onclick="addToCart('${p.id}')">${cart[p.id] ? "✓ Додано" : '<i class="ti ti-shopping-cart"></i> В кошик'}</button>
 
         <div class="detail-spacer"></div>
@@ -722,6 +723,8 @@ function renderCartItems() {
    const body = document.getElementById("drawerBody");
    const foot = document.getElementById("drawerFoot");
    const keys = Object.keys(cart);
+   const modeLine = document.getElementById("cartModeLine");
+   if (modeLine) modeLine.style.display = keys.length ? "" : "none";
 
    if (!keys.length) {
       body.innerHTML = `

@@ -2253,3 +2253,37 @@ select:focus {
    line-height: 1.5;
    margin-bottom: 16px;
 }
+
+/* МІТКИ РЕЖИМУ */
+.mode-tag {
+   display: inline-block;
+   margin-left: 8px;
+   padding: 3px 9px;
+   border-radius: 20px;
+   background: #e8eef7;
+   color: #3a64a0;
+   font-family: "Nunito", sans-serif;
+   font-size: 10px;
+   font-weight: 900;
+   letter-spacing: 0.5px;
+   vertical-align: middle;
+}
+.mode-tag.retail {
+   background: var(--teal);
+   color: #fff;
+}
+.cart-mode-line {
+   margin: 0 16px 10px;
+   padding: 9px 12px;
+   border-radius: 12px;
+   background: #e8eef7;
+   color: #3a64a0;
+   font-family: "Nunito", sans-serif;
+   font-size: 13px;
+   font-weight: 900;
+   text-align: center;
+}
+.cart-mode-line.retail {
+   background: #d4eefa;
+   color: var(--teal-dark);
+}
