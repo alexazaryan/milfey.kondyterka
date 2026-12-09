@@ -50,7 +50,7 @@ const CATEGORIES = [
    ====================== */
 // Роздрібні замовлення поки закриті. Коли власниця внесе роздрібні ціни —
 // змінити false на true, і кнопка «Для себе» запрацює.
-const RETAIL_ENABLED = false;
+const RETAIL_ENABLED = true;
 
 let shopMode = "business";
 try {
