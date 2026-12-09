@@ -551,3 +551,41 @@ select:focus {
       width: auto;
    }
 }
+
+/* КНОПКА ВГОРУ */
+.scroll-top-btn {
+   position: fixed;
+   right: 24px;
+   bottom: 24px;
+   width: 48px;
+   height: 48px;
+   padding: 0;
+   border: none;
+   border-radius: 50%;
+   background: var(--teal);
+   color: #fff;
+   font-size: 22px;
+   font-weight: 900;
+   line-height: 1;
+   cursor: pointer;
+   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+   opacity: 0;
+   pointer-events: none;
+   transform: translateY(10px);
+   transition: opacity 0.25s, transform 0.25s;
+   z-index: 100;
+}
+.scroll-top-btn.visible {
+   opacity: 1;
+   pointer-events: auto;
+   transform: translateY(0);
+}
+.scroll-top-btn:hover {
+   background: var(--teal-dark);
+}
+@media (max-width: 640px) {
+   .scroll-top-btn {
+      right: 16px;
+      bottom: 16px;
+   }
+}
