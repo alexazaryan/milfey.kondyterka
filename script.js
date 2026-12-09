@@ -119,7 +119,20 @@ function deliveryInfoHTML() {
 
 function renderModeUI() {
    const box = document.getElementById("modeBox");
-   if (box) {
+   const existing = box && box.querySelector(".mode-switch");
+   if (existing) {
+      // перемикач вже на сторінці — лише оновлюємо стан, без перемальовування
+      const btns = existing.querySelectorAll(".mode-btn");
+      btns[0].classList.toggle("active", isRetail());
+      btns[1].classList.toggle("active", !isRetail());
+      const note = document.getElementById("modeNote");
+      if (note) {
+         note.classList.remove("mode-note-soon");
+         note.textContent = isRetail()
+            ? "Роздрібні ціни"
+            : `Оптові ціни діють при замовленні від ${orderRules.minNova} грн`;
+      }
+   } else if (box) {
       box.className = "mode-box";
       box.innerHTML = `<div class="mode-switch">
         <button class="mode-btn ${isRetail() ? "active" : ""}" onclick="setMode('retail')">Для себе${RETAIL_ENABLED ? "" : '<span class="mode-soon">Скоро</span>'}</button>
@@ -137,6 +150,14 @@ function renderModeUI() {
    document
       .querySelectorAll(".delivery-info-items")
       .forEach((el) => (el.innerHTML = deliveryInfoHTML()));
+}
+
+// оновлює ціни на сторінці «на місці», без перемальовування каталогу
+function refreshPrices() {
+   document.querySelectorAll("[data-pid]").forEach((el) => {
+      const p = products.find((x) => x.id === el.dataset.pid);
+      if (p) el.innerHTML = `${priceOf(p)} <small>грн</small>${modeTagHTML()}`;
+   });
 }
 
 function modeTagHTML() {
@@ -161,7 +182,8 @@ window.setMode = function (mode) {
       localStorage.setItem("milfeyMode", mode);
    } catch (e) {}
    if (!availableMethods().includes(deliveryMethod)) deliveryMethod = "nova";
-   renderProducts();
+   renderModeUI();
+   refreshPrices();
    updateCartUI();
 };
 
@@ -465,7 +487,7 @@ function renderListView(grid) {
         <div class="card-name">${p.name}</div>
         <div class="card-desc">${truncate(p.desc, 60)}</div>
         <div class="card-footer">
-          <div class="price">${priceOf(p)} <small>грн</small>${modeTagHTML()}</div>
+          <div class="price" data-pid="${p.id}">${priceOf(p)} <small>грн</small>${modeTagHTML()}</div>
           <span class="card-details-link">Детальніше →</span>
         </div>
       </div>
@@ -551,7 +573,7 @@ function renderDetailView(grid) {
         <div class="product-detail-weight">
           ${p.weight ? "Вага: " + p.weight + (p.unit ? " " + p.unit : "") : ""}
         </div>
-        <div class="product-detail-price">${priceOf(p)} <small>грн</small>${modeTagHTML()}</div>
+        <div class="product-detail-price" data-pid="${p.id}">${priceOf(p)} <small>грн</small>${modeTagHTML()}</div>
        <button class="btn-teal btn-full ${cart[p.id] ? "added" : ""}" id="btn-${p.id}" onclick="addToCart('${p.id}')">${cart[p.id] ? "✓ Додано" : '<i class="ti ti-shopping-cart"></i> В кошик'}</button>
 
         <div class="detail-spacer"></div>
