@@ -306,8 +306,8 @@ async function loadProducts() {
           <h4>${p.name}</h4>
           <p>${p.desc}</p>
           <div class="price-chips">
-            <div class="price-chip"><span class="price-chip-label">Опт</span><b>${p.price} грн</b></div>
-            ${p.retailPrice ? `<div class="price-chip retail"><span class="price-chip-label">Роздріб</span><b>${p.retailPrice} грн</b></div>` : '<div class="price-chip missing"><span class="price-chip-label">Роздріб</span><b>не вказано</b></div>'}
+            <div class="price-chip editable" data-id="${docSnap.id}" data-field="price"><span class="price-chip-label">Опт</span><b data-v="${p.price}">${p.price} грн</b></div>
+            ${p.retailPrice ? `<div class="price-chip retail editable" data-id="${docSnap.id}" data-field="retailPrice"><span class="price-chip-label">Роздріб</span><b data-v="${p.retailPrice}">${p.retailPrice} грн</b></div>` : `<div class="price-chip missing editable" data-id="${docSnap.id}" data-field="retailPrice"><span class="price-chip-label">Роздріб</span><b data-v="">не вказано</b></div>`}
           </div>
           <span class="product-category">${CATEGORY_LABELS[p.category] || "—"}</span>
           ${p.badge === "new" ? '<span class="product-category" style="color:#3eb0d8">🆕 Новинка</span>' : ""}
@@ -339,6 +339,81 @@ function checkLimit(count) {
       limitMsg.style.display = "none";
    }
 }
+
+/* ===================== ШВИДКА ЗМІНА ЦІНИ ===================== */
+// Натиснули на ціну в картці: поле + ✓ / ✕. Зберігається тільки по ✓ або Enter.
+document.getElementById("products-list").addEventListener("click", (e) => {
+   const chip = e.target.closest(".price-chip.editable");
+   if (!chip || chip.classList.contains("editing")) return;
+   const b = chip.querySelector("b");
+   const input = document.createElement("input");
+   input.type = "number";
+   input.min = "1";
+   input.inputMode = "decimal";
+   input.className = "price-input";
+   input.value = b.dataset.v;
+   const btns = document.createElement("div");
+   btns.className = "price-btns";
+   btns.innerHTML =
+      '<button type="button" class="price-ok" aria-label="Зберегти">✓</button><button type="button" class="price-no" aria-label="Скасувати">✕</button>';
+   chip.classList.add("editing");
+   b.style.display = "none";
+   chip.append(input, btns);
+   input.focus();
+   input.select();
+
+   let done = false;
+   const finish = async (save) => {
+      if (done) return;
+      done = true;
+      const value = Number(input.value);
+      input.remove();
+      btns.remove();
+      b.style.display = "";
+      chip.classList.remove("editing");
+      if (!save || !(value > 0) || String(value) === b.dataset.v) return;
+
+      const { id, field } = chip.dataset;
+      const oldText = b.textContent;
+      b.textContent = "...";
+      try {
+         await updateDoc(doc(db, "products", id), { [field]: value });
+      } catch (err) {
+         b.textContent = oldText;
+         alert("❌ Ціна не збереглась: " + err.message);
+         return;
+      }
+      b.dataset.v = String(value);
+      b.textContent = value + " грн";
+      if (field === "retailPrice") {
+         chip.classList.remove("missing");
+         chip.classList.add("retail");
+      }
+      chip.classList.add("saved");
+      setTimeout(() => chip.classList.remove("saved"), 1500);
+
+      const cached = (window._productsCache || []).find((p) => p.id === id);
+      if (cached) cached[field] = value;
+      // якщо цей товар зараз відкритий у формі — оновлюємо і там, щоб не повернути стару ціну
+      if (editingId === id) {
+         document.getElementById(field === "price" ? "p-price" : "p-retail").value = value;
+      }
+   };
+   btns.addEventListener("pointerdown", (ev) => ev.preventDefault());
+   btns.querySelector(".price-ok").addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      finish(true);
+   });
+   btns.querySelector(".price-no").addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      finish(false);
+   });
+   input.addEventListener("keydown", (k) => {
+      if (k.key === "Enter") finish(true);
+      if (k.key === "Escape") finish(false);
+   });
+   input.addEventListener("blur", () => finish(false));
+});
 
 /* ===================== ВИДАЛИТИ ===================== */
 window.deleteProduct = async function (id) {

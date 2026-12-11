@@ -589,3 +589,17 @@ select:focus {
       bottom: 16px;
    }
 }
+
+/* ===== ШВИДКА ЗМІНА ЦІНИ ===== */
+.price-chip.editable { cursor: pointer; -webkit-tap-highlight-color: transparent; border: 2px solid transparent; }
+.price-chip.editable:hover { border-color: #3eb0d8; }
+.price-chip.editable .price-chip-label::after { content: " ✎"; }
+.price-chip.editing { border-color: #3eb0d8; }
+.price-input { width: 90px; font: 700 18px "Nunito", sans-serif; text-align: center; border: none; border-bottom: 2px solid #3eb0d8; background: transparent; outline: none; padding: 0; margin: 0; }
+.price-chip.saved { border-color: #3cb371; }
+.price-input { -moz-appearance: textfield; appearance: textfield; }
+.price-input::-webkit-inner-spin-button, .price-input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.price-btns { display: flex; gap: 8px; justify-content: center; margin-top: 8px; }
+.price-btns button { flex: 0 0 56px; width: 56px; height: 40px; padding: 0; margin: 0; border: none; border-radius: 10px; font: 700 20px "Nunito", sans-serif; color: #fff; cursor: pointer; }
+.price-ok { background: #3cb371; }
+.price-no { background: #aaa; }
