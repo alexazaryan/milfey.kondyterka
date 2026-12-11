@@ -3,6 +3,7 @@ import {
    getAuth,
    signInWithEmailAndPassword,
    signOut,
+   onAuthStateChanged,
 } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
 import {
    getFirestore,
@@ -42,7 +43,6 @@ window.login = async function () {
    const password = document.getElementById("password").value;
    try {
       await signInWithEmailAndPassword(auth, email, password);
-      showAdmin();
    } catch (e) {
       document.getElementById("login-error").textContent =
          "Невірний email або пароль";
@@ -51,14 +51,23 @@ window.login = async function () {
 
 window.logout = async function () {
    await signOut(auth);
-   document.getElementById("login-screen").style.display = "flex";
-   document.getElementById("admin-screen").style.display = "none";
 };
 
 window.togglePassword = function () {
    const input = document.getElementById("password");
    input.type = input.type === "password" ? "text" : "password";
 };
+
+/* ===================== СТАН ВХОДУ ===================== */
+// Firebase пам'ятає вхід: після оновлення сторінки одразу показуємо адмінку
+onAuthStateChanged(auth, (user) => {
+   if (user) {
+      showAdmin();
+   } else {
+      document.getElementById("login-screen").style.display = "flex";
+      document.getElementById("admin-screen").style.display = "none";
+   }
+});
 
 /* ===================== ПОКАЗАТИ АДМІНКУ ===================== */
 function showAdmin() {
