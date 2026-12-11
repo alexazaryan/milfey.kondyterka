@@ -31,7 +31,6 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 
-const IMGBB_API_KEY = "b7636e548e191116b0f327bdc1e07423";
 const PRODUCT_LIMIT = 50;
 
 let editingId = null;
@@ -93,17 +92,21 @@ function compressImage(file, maxWidth = 800, quality = 0.82) {
    });
 }
 
-/* ===================== IMGBB ===================== */
+/* ===================== IMAGEKIT ===================== */
 async function uploadPhoto(file) {
    const base64 = await compressImage(file);
-   const formData = new FormData();
-   formData.append("image", base64.split(",")[1]);
-   const res = await fetch(
-      `https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY}`,
-      { method: "POST", body: formData },
-   );
-   const data = await res.json();
-   return data.data.url;
+   const token = await auth.currentUser.getIdToken();
+   const res = await fetch("/api/upload", {
+      method: "POST",
+      headers: {
+         "Content-Type": "application/json",
+         Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ file: base64.split(",")[1] }),
+   });
+   const data = await res.json().catch(() => ({}));
+   if (!data.ok) throw new Error(data.error || "фото не завантажилось");
+   return data.url;
 }
 
 /* ===================== ДОДАТИ / ОНОВИТИ ТОВАР ===================== */
