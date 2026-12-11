@@ -912,7 +912,15 @@ function applyDeliveryFields() {
    TELEGRAM
    ====================== */
 async function sendToTelegram(text) {
-   await sendTelegramNotification({ Замовлення: text }, "Milfey");
+   return sendTelegramNotification({ Замовлення: text }, "Milfey");
+}
+
+// символи < > & ламають HTML-повідомлення Telegram — замінюємо їх
+function escTg(value) {
+   return String(value)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
 }
 
 /* ======================
@@ -948,7 +956,7 @@ window.submitOrder = async function () {
 
    if (hasError) return;
 
-   const val = (id) => document.getElementById(id).value.trim();
+   const val = (id) => escTg(document.getElementById(id).value.trim());
    const name = val("fName");
    const lastName = val("fLastName");
    const phone = val("fPhone");
@@ -983,11 +991,17 @@ window.submitOrder = async function () {
       const qty = cart[id];
       const pr = priceOf(p);
       total += pr * qty;
-      orderText += `• ${p.name} × ${qty} = ${pr * qty} грн\n`;
+      orderText += `• ${escTg(p.name)} × ${qty} = ${pr * qty} грн\n`;
    });
    orderText += `\n💰 <b>Разом: ${total} грн</b>`;
 
-   await sendToTelegram(orderText);
+   const sent = await sendToTelegram(orderText);
+   if (!sent) {
+      alert(
+         "❌ Не вдалося відправити замовлення. Ваш кошик збережено — спробуйте ще раз.",
+      );
+      return;
+   }
 
    cart = {};
    updateCartUI();
