@@ -52,10 +52,11 @@ const CATEGORIES = [
 // змінити false на true, і кнопка «Для себе» запрацює.
 const RETAIL_ENABLED = true;
 
-let shopMode = "business";
+// за замовчуванням «Для себе»; хто сам обрав «Для бізнесу», у того так і лишається
+let shopMode = RETAIL_ENABLED ? "retail" : "business";
 try {
-   if (RETAIL_ENABLED && localStorage.getItem("milfeyMode") === "retail")
-      shopMode = "retail";
+   if (localStorage.getItem("milfeyMode") === "business")
+      shopMode = "business";
 } catch (e) {}
 
 // мінімальні суми (змінюються в адмінці)
