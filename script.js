@@ -1190,12 +1190,16 @@ window.submitPartnerForm = async function () {
 
    const activeTimeBtn = document.querySelector(".time-btn.active");
    const fields = {
-      "Ім'я та прізвище": nameEl.value.trim(),
-      Телефон: phoneEl.value.trim(),
+      "Ім'я та прізвище": escTg(nameEl.value.trim()),
+      Телефон: escTg(phoneEl.value.trim()),
    };
    if (activeTimeBtn) fields["Зручний час"] = activeTimeBtn.textContent;
 
-   await sendTelegramNotification(fields, "Milfey — Співпраця");
+   const sent = await sendTelegramNotification(fields, "Milfey — Співпраця");
+   if (!sent) {
+      alert("❌ Не вдалося відправити заявку. Спробуйте ще раз.");
+      return;
+   }
 
    btn.textContent = "✓ Заявку відправлено";
    btn.style.background = "var(--green)";
