@@ -26,6 +26,27 @@ function start() {
    const $ = (id) => box.querySelector("#" + id);
    const say = (t) => ($("m-status").textContent = t);
 
+   // Фото скачує браузер: серверу Vercel ImgBB відповідає помилкою 503.
+   async function download(url) {
+      let last = "браузеру не дозволено забрати фото";
+      for (const cache of ["reload", "default"]) {
+         try {
+            const r = await fetch(url, { cache, referrerPolicy: "no-referrer" });
+            const blob = await r.blob();
+            if (r.ok && blob.type.startsWith("image/")) {
+               return await new Promise((resolve, reject) => {
+                  const reader = new FileReader();
+                  reader.onload = () => resolve(reader.result.split(",")[1]);
+                  reader.onerror = () => reject(reader.error);
+                  reader.readAsDataURL(blob);
+               });
+            }
+            last = `ImgBB не віддав фото (${r.status})`;
+         } catch (e) {}
+      }
+      throw new Error(last);
+   }
+
    async function readAll() {
       const products = (await getDocs(collection(db, "products"))).docs;
       const coverSnap = await getDoc(doc(db, "settings", "categoryCovers"));
@@ -59,11 +80,14 @@ function start() {
          for (const [url, name] of todo) {
             say(`Копіюю ${++n} з ${todo.length}...`);
             if (!copied.has(url)) {
+               let file;
+               try { file = await download(url); }
+               catch (e) { errors.push(`${name}: ${e.message}`); continue; }
                const token = await auth.currentUser.getIdToken();
                const res = await fetch("/api/upload", {
                   method: "POST",
                   headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-                  body: JSON.stringify({ url }),
+                  body: JSON.stringify({ file }),
                });
                const data = await res.json().catch(() => ({}));
                if (!data.ok) { errors.push(`${name}: ${data.error || res.status}`); continue; }
