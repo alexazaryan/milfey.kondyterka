@@ -208,6 +208,27 @@ async function loadOrderRules() {
 let cart = {};
 let products = [];
 
+/* кошик зберігається в браузері покупця, щоб не зникав після оновлення сторінки */
+const CART_KEY = "milfeyCart";
+
+function saveCart() {
+   try {
+      localStorage.setItem(CART_KEY, JSON.stringify(cart));
+   } catch (e) {}
+}
+
+/* повертає збережений кошик; товари, яких уже немає в каталозі, відкидаються */
+function restoreCart() {
+   if (!products.length) return;
+   try {
+      const saved = JSON.parse(localStorage.getItem(CART_KEY) || "{}");
+      Object.entries(saved || {}).forEach(([id, qty]) => {
+         if (Number.isInteger(qty) && qty > 0 && products.some((p) => p.id === id)) cart[id] = qty;
+      });
+   } catch (e) {}
+   updateCartUI();
+}
+
 /* catalog navigation state */
 let catalogState = { view: "categories", category: null, product: null };
 let galleryIndex = 0;
@@ -324,6 +345,7 @@ async function loadProducts() {
       const q = query(collection(db, "products"), orderBy("createdAt", "desc"));
       const snapshot = await getDocs(q);
       products = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+      restoreCart();
 
       if (!initialRouteApplied) {
          initialRouteApplied = true;
@@ -732,6 +754,7 @@ window.changeQty = function (id, delta) {
 };
 
 function updateCartUI() {
+   saveCart();
    const total = Object.values(cart).reduce((a, b) => a + b, 0);
    const desktopCount = document.getElementById("cartCountDesktop");
    const mobileCount = document.getElementById("cartCountMobile");
@@ -802,6 +825,8 @@ window.toggleCart = function () {
 
    const callBtn = document.getElementById("callBtn");
    if (callBtn) callBtn.style.display = isOpen ? "" : "none";
+   // поки відкритий кошик, кнопка асистента згорнута в ярличок і не заважає оформленню
+   window.dispatchEvent(new CustomEvent("azb-tuck", { detail: !isOpen }));
 };
 
 window.showScreen = function (toId, dir) {
