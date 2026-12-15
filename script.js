@@ -113,7 +113,7 @@ function deliveryInfoHTML() {
         <span class="delivery-icon">🏠</span>
         <div>
           <div class="delivery-name">Самовивіз${pickMin}</div>
-          <div class="delivery-sub">вул. Вікентія Хвойки 18/14, корпус 9<br>Пн–Пт, з 9:00 до 17:00</div>
+          <div class="delivery-sub">вул. Світлицького, 35<br>Пн–Пт, з 10:00 до 17:00</div>
         </div>
       </div>`;
 }
