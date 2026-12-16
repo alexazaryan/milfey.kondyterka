@@ -309,8 +309,9 @@ async function loadProducts() {
    snapshot.forEach((docSnap) => {
       const p = docSnap.data();
       const mainPhoto = (p.photos && p.photos[0]) || p.photoUrl || "";
+      const has = p.inStock !== false;
       list.innerHTML += `
-      <div class="product-card">
+      <div class="product-card${has ? "" : " off"}">
         <img src="${mainPhoto}" alt="${p.name}" />
         <div class="product-info">
           <h4>${p.name}</h4>
@@ -318,6 +319,7 @@ async function loadProducts() {
           <div class="price-chips">
             <div class="price-chip editable" data-id="${docSnap.id}" data-field="price"><span class="price-chip-label">Опт</span><b data-v="${p.price}">${p.price} грн</b></div>
             ${p.retailPrice ? `<div class="price-chip retail editable" data-id="${docSnap.id}" data-field="retailPrice"><span class="price-chip-label">Роздріб</span><b data-v="${p.retailPrice}">${p.retailPrice} грн</b></div>` : `<div class="price-chip missing editable" data-id="${docSnap.id}" data-field="retailPrice"><span class="price-chip-label">Роздріб</span><b data-v="">не вказано</b></div>`}
+            <label class="sw"><input type="checkbox" data-id="${docSnap.id}" ${has ? "checked" : ""} /><i></i><b>${has ? "Є в наявності" : "Немає в наявності"}</b></label>
           </div>
           <span class="product-category">${CATEGORY_LABELS[p.category] || "—"}</span>
           ${p.badge === "new" ? '<span class="product-category" style="color:#3eb0d8">🆕 Новинка</span>' : ""}
@@ -423,6 +425,35 @@ document.getElementById("products-list").addEventListener("click", (e) => {
       if (k.key === "Escape") finish(false);
    });
    input.addEventListener("blur", () => finish(false));
+});
+
+/* ===================== НАЯВНІСТЬ У СПИСКУ ===================== */
+// Тумблер у картці товару: зберігається одразу
+document.getElementById("products-list").addEventListener("change", async (e) => {
+   const input = e.target.closest(".sw input");
+   if (!input) return;
+   const card = input.closest(".product-card");
+   const label = input.closest(".sw").querySelector("b");
+   const id = input.dataset.id;
+   const show = (value) => {
+      input.checked = value;
+      card.classList.toggle("off", !value);
+      label.textContent = value ? "Є в наявності" : "Немає в наявності";
+   };
+   const value = input.checked;
+   show(value);
+   input.disabled = true;
+   try {
+      await updateDoc(doc(db, "products", id), { inStock: value });
+      const cached = (window._productsCache || []).find((p) => p.id === id);
+      if (cached) cached.inStock = value;
+      // якщо цей товар зараз відкритий у формі — оновлюємо і там
+      if (editingId === id) setStock(value);
+   } catch (err) {
+      show(!value);
+      alert("❌ Наявність не збереглась: " + err.message);
+   }
+   input.disabled = false;
 });
 
 /* ===================== ВИДАЛИТИ ===================== */

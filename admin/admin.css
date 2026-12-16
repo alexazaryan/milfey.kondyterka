@@ -610,3 +610,14 @@ select:focus {
 .stock-seg button:hover { transform: none; }
 .stock-seg button.active[data-stock="1"] { background: #3eb0d8; border-color: #3eb0d8; color: #fff; }
 .stock-seg button.active[data-stock="0"] { background: #6b7b82; border-color: #6b7b82; color: #fff; }
+
+/* тумблер наявності у списку товарів */
+.price-chips .sw { grid-column: 1 / -1; flex: 0 0 100%; display: flex; align-items: center; gap: 10px; margin: 0; padding: 6px 0; cursor: pointer; font: 800 15px "Nunito", sans-serif; color: #2e9460; -webkit-tap-highlight-color: transparent; }
+.price-chips .sw input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; padding: 0; border: 0; }
+.sw i { width: 52px; height: 30px; border-radius: 30px; background: #3cb371; position: relative; flex: none; transition: background 0.2s; }
+.sw i::after { content: ""; position: absolute; width: 24px; height: 24px; border-radius: 50%; background: #fff; top: 3px; left: 25px; transition: left 0.2s; }
+.sw b { font-weight: 800; }
+.product-card.off .sw { color: #6b7b82; }
+.product-card.off .sw i { background: #b8c4c9; }
+.product-card.off .sw i::after { left: 3px; }
+.product-card.off img { opacity: 0.45; }
