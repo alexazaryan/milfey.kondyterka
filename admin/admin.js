@@ -36,6 +36,14 @@ const PRODUCT_LIMIT = 50;
 
 let editingId = null;
 let existingPhotos = ["", "", ""]; // фото, які вже збережені (при редагуванні)
+let inStock = true; // наявність товару у формі
+
+window.setStock = function (value) {
+   inStock = value;
+   document.querySelectorAll("#p-stock button").forEach((b) => {
+      b.classList.toggle("active", (b.dataset.stock === "1") === value);
+   });
+};
 
 /* ===================== ЛОГІН ===================== */
 window.login = async function () {
@@ -221,6 +229,7 @@ window.saveProduct = async function () {
          unit,
          category,
          badge,
+         inStock,
          photos,
          photoUrl: photos[0] || "", // для сумісності зі старими картками
       };
@@ -259,6 +268,7 @@ function resetForm() {
    document.getElementById("p-unit").value = "кг";
    document.getElementById("p-category").value = "tort";
    document.getElementById("p-badge").value = "";
+   setStock(true);
    document.getElementById("name-count").textContent = "0/35";
    document.getElementById("desc-count").textContent = "0/500";
 
@@ -440,6 +450,7 @@ window.editProduct = async function (id) {
    document.getElementById("p-unit").value = p.unit || "кг";
    document.getElementById("p-category").value = p.category || "tort";
    document.getElementById("p-badge").value = p.badge || "";
+   setStock(p.inStock !== false);
    document.getElementById("name-count").textContent =
       (p.name || "").length + "/35";
    document.getElementById("desc-count").textContent =

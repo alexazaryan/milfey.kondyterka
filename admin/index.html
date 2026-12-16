@@ -234,11 +234,20 @@
                   </select>
                </div>
 
+               <!-- наявність -->
+               <div class="field-wrap">
+                  <label class="select-label">Наявність</label>
+                  <div class="stock-seg" id="p-stock">
+                     <button type="button" data-stock="1" class="active" onclick="setStock(true)">В наявності</button>
+                     <button type="button" data-stock="0" onclick="setStock(false)">Немає в наявності</button>
+                  </div>
+               </div>
+
                <!-- бейдж (необов'язково) -->
                <div class="field-wrap">
-                  <label class="select-label">Позначка (необов'язково)</label>
+                  <label class="select-label">Значок на фото (необов'язково)</label>
                   <select id="p-badge">
-                     <option value="">Немає</option>
+                     <option value="">Без значка</option>
                      <option value="new">🆕 Новинка</option>
                      <option value="hit">🔥 Хіт продажів</option>
                   </select>
