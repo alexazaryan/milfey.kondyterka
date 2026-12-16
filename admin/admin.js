@@ -441,6 +441,11 @@ document.getElementById("products-list").addEventListener("change", async (e) =>
       label.textContent = value ? "Є в наявності" : "Немає в наявності";
    };
    const value = input.checked;
+   // захист від випадкового натискання
+   if (!confirm(value ? "Повернути товар у наявність?" : "Позначити, що товару немає?")) {
+      show(!value);
+      return;
+   }
    show(value);
    input.disabled = true;
    try {
