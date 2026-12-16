@@ -428,8 +428,23 @@ document.getElementById("products-list").addEventListener("click", (e) => {
 });
 
 /* ===================== НАЯВНІСТЬ У СПИСКУ ===================== */
-// Тумблер у картці товару: зберігається одразу
-document.getElementById("products-list").addEventListener("change", async (e) => {
+// Тумблер у картці товару: натискання відкриває питання, відповідь задає наявність
+function askStock(productName, onAnswer) {
+   const ov = document.createElement("div");
+   ov.className = "stock-ov";
+   ov.innerHTML =
+      '<div class="stock-box"><h3>Товар є в наявності?</h3><p></p><div><button type="button" class="no">Ні</button><button type="button" class="yes">Так</button></div></div>';
+   ov.querySelector("p").textContent = productName;
+   const answer = (value) => {
+      ov.remove();
+      onAnswer(value);
+   };
+   ov.querySelector(".yes").onclick = () => answer(true);
+   ov.querySelector(".no").onclick = () => answer(false);
+   document.body.appendChild(ov);
+}
+
+document.getElementById("products-list").addEventListener("change", (e) => {
    const input = e.target.closest(".sw input");
    if (!input) return;
    const card = input.closest(".product-card");
@@ -440,25 +455,24 @@ document.getElementById("products-list").addEventListener("change", async (e) =>
       card.classList.toggle("off", !value);
       label.textContent = value ? "Є в наявності" : "Немає в наявності";
    };
-   const value = input.checked;
-   // захист від випадкового натискання
-   if (!confirm(value ? "Повернути товар у наявність?" : "Позначити, що товару немає?")) {
-      show(!value);
-      return;
-   }
-   show(value);
-   input.disabled = true;
-   try {
-      await updateDoc(doc(db, "products", id), { inStock: value });
-      const cached = (window._productsCache || []).find((p) => p.id === id);
-      if (cached) cached.inStock = value;
-      // якщо цей товар зараз відкритий у формі — оновлюємо і там
-      if (editingId === id) setStock(value);
-   } catch (err) {
-      show(!value);
-      alert("❌ Наявність не збереглась: " + err.message);
-   }
-   input.disabled = false;
+   const was = !input.checked;
+   show(was); // тумблер не змінюється, поки немає відповіді
+   askStock(card.querySelector("h4").textContent, async (value) => {
+      if (value === was) return;
+      show(value);
+      input.disabled = true;
+      try {
+         await updateDoc(doc(db, "products", id), { inStock: value });
+         const cached = (window._productsCache || []).find((p) => p.id === id);
+         if (cached) cached.inStock = value;
+         // якщо цей товар зараз відкритий у формі — оновлюємо і там
+         if (editingId === id) setStock(value);
+      } catch (err) {
+         show(was);
+         alert("❌ Наявність не збереглась: " + err.message);
+      }
+      input.disabled = false;
+   });
 });
 
 /* ===================== ВИДАЛИТИ ===================== */

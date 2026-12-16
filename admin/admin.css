@@ -621,3 +621,13 @@ select:focus {
 .product-card.off .sw i { background: #b8c4c9; }
 .product-card.off .sw i::after { left: 3px; }
 .product-card.off img { opacity: 0.45; }
+
+/* вікно «Товар є в наявності?» */
+.stock-ov { position: fixed; inset: 0; background: rgba(15, 31, 38, 0.45); display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 999; }
+.stock-box { background: #fff; border-radius: 18px; padding: 22px 24px; width: 100%; max-width: 420px; box-sizing: border-box; box-shadow: 0 16px 48px rgba(0, 0, 0, 0.2); font-family: "Nunito", sans-serif; }
+.stock-box h3 { margin: 0 0 14px; font-size: 20px; font-weight: 900; color: #1a2d35; }
+.stock-box p { margin: 0 0 20px; font-size: 15px; line-height: 1.4; color: #4a6f7c; font-weight: 600; }
+.stock-box div { display: flex; justify-content: flex-end; gap: 12px; }
+.stock-box button { width: auto; margin: 0; padding: 11px 20px; border-radius: 12px; font: 800 15px "Nunito", sans-serif; cursor: pointer; box-shadow: none; transform: none; }
+.stock-box .no { background: #fff; border: 1px solid #d0e2ea; color: #1a2d35; }
+.stock-box .yes { background: #2c8db0; border: 1px solid #2c8db0; color: #fff; }
