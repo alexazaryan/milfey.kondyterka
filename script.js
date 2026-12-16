@@ -208,6 +208,17 @@ async function loadOrderRules() {
 let cart = {};
 let products = [];
 
+/* товар, якого немає в наявності (позначає власниця в адмінці) */
+const isOut = (p) => p.inStock === false;
+const OUT_TEXT = "Немає в наявності";
+const badgeHTML = (p) =>
+   isOut(p)
+      ? `<div class="product-badge badge-out">${OUT_TEXT}</div>`
+      : p.badge
+        ? `<div class="product-badge badge-${p.badge}">${p.badge === "new" ? "🆕 Новинка" : "🔥 Хіт продажів"}</div>`
+        : "";
+const cartHasOut = () => Object.keys(cart).some((id) => products.some((p) => p.id === id && isOut(p)));
+
 /* кошик зберігається в браузері покупця, щоб не зникав після оновлення сторінки */
 const CART_KEY = "milfeyCart";
 
@@ -501,10 +512,10 @@ function renderListView(grid) {
    grid.innerHTML = `${header}<div class="products">${list
       .map(
          (p, i) => `
-    <div class="card" style="transition-delay:${i * 100}ms" onclick="selectProduct('${p.id}')">
+    <div class="card ${isOut(p) ? "out" : ""}" style="transition-delay:${i * 100}ms" onclick="selectProduct('${p.id}')">
       <div class="card-img">
         <img src="${getMainPhoto(p)}" alt="${p.name}" loading="lazy" />
-        ${p.badge ? `<div class="product-badge badge-${p.badge}">${p.badge === "new" ? "🆕 Новинка" : "🔥 Хіт продажів"}</div>` : ""}
+        ${badgeHTML(p)}
       </div>
     <div class="card-body">
         <div class="card-name">${p.name}</div>
@@ -581,12 +592,12 @@ function renderDetailView(grid) {
       <div class="catalog-nav-title">Назад до ${cat ? cat.name : "каталогу"}</div>
     </div>
     <div class="catalog-breadcrumbs">Каталог › ${cat ? cat.name : ""} › ${p.name}</div>
-    <div class="product-detail">
+    <div class="product-detail ${isOut(p) ? "out" : ""}">
       <div class="product-detail-gallery">
         <div class="product-detail-main" onclick="openLightbox()">
           <img src="${photos[galleryIndex] || ""}" alt="${p.name}" />
           <div class="zoom-hint">🔍</div>
-          ${p.badge ? `<div class="product-badge badge-${p.badge}">${p.badge === "new" ? "🆕 Новинка" : "🔥 Хіт продажів"}</div>` : ""}
+          ${badgeHTML(p)}
         </div>
         ${photos.length > 1 ? `<div class="gallery-thumbs">${thumbs}</div>` : ""}
       </div>
@@ -597,7 +608,7 @@ function renderDetailView(grid) {
           ${p.weight ? "Вага: " + p.weight + (p.unit ? " " + p.unit : "") : ""}
         </div>
         <div class="product-detail-price" data-pid="${p.id}">${priceOf(p)} <small>грн</small>${modeTagHTML()}</div>
-       <button class="btn-teal btn-full ${cart[p.id] ? "added" : ""}" id="btn-${p.id}" onclick="addToCart('${p.id}')">${cart[p.id] ? "✓ Додано" : '<i class="ti ti-shopping-cart"></i> В кошик'}</button>
+       ${isOut(p) ? `<button class="btn-teal btn-full out" disabled>${OUT_TEXT}</button>` : `<button class="btn-teal btn-full ${cart[p.id] ? "added" : ""}" id="btn-${p.id}" onclick="addToCart('${p.id}')">${cart[p.id] ? "✓ Додано" : '<i class="ti ti-shopping-cart"></i> В кошик'}</button>`}
 
         <div class="detail-spacer"></div>
 
@@ -730,6 +741,7 @@ function animateCards() {
    ====================== */
 window.addToCart = function (id) {
    if (cart[id]) return;
+   if (products.some((p) => p.id === id && isOut(p))) return;
    cart[id] = 1;
    updateCartUI();
    const btn = document.getElementById("btn-" + id);
@@ -741,6 +753,7 @@ window.addToCart = function (id) {
 
 window.changeQty = function (id, delta) {
    if (!cart[id]) return;
+   if (delta > 0 && products.some((p) => p.id === id && isOut(p))) return;
    cart[id] += delta;
    if (cart[id] <= 0) {
       delete cart[id];
@@ -791,13 +804,14 @@ function renderCartItems() {
       if (!p) return;
       const qty = cart[id];
       const pr = priceOf(p);
-      sum += pr * qty;
+      const out = isOut(p);
+      if (!out) sum += pr * qty;
       html += `
       <div class="cart-item">
         <div class="cart-item-icon"><img src="${getMainPhoto(p)}" alt="${p.name}" style="width:100%;height:100%;object-fit:cover;border-radius:10px;" /></div>
         <div class="cart-item-info">
           <div class="cart-item-name">${p.name}</div>
-          <div class="cart-item-price">${pr} грн × ${qty} = ${pr * qty} грн</div>
+          ${out ? `<div class="cart-item-out">${OUT_TEXT}. Приберіть з кошика, щоб замовити.</div>` : `<div class="cart-item-price">${pr} грн × ${qty} = ${pr * qty} грн</div>`}
         </div>
         <div class="qty-ctrl">
           <button class="qty-btn" onclick="changeQty('${id}',-1)">−</button>
@@ -868,7 +882,11 @@ function updateCartMinState(sum) {
    const msg = document.getElementById("minMsg");
    if (!btn || !msg) return;
    const need = overallMin();
-   if (sum < need) {
+   if (cartHasOut()) {
+      btn.disabled = true;
+      msg.style.display = "block";
+      msg.textContent = "Приберіть з кошика товари, яких немає в наявності";
+   } else if (sum < need) {
       btn.disabled = true;
       msg.style.display = "block";
       msg.textContent = `Мінімальна сума ${need} грн. Додайте ще на ${need - sum} грн`;
@@ -882,7 +900,7 @@ function cartTotal() {
    let sum = 0;
    Object.keys(cart).forEach((id) => {
       const p = products.find((x) => x.id === id);
-      if (p) sum += priceOf(p) * cart[id];
+      if (p && !isOut(p)) sum += priceOf(p) * cart[id];
    });
    return sum;
 }
@@ -981,6 +999,20 @@ window.submitOrder = async function () {
    });
 
    if (hasError) return;
+
+   // сторінка могла бути відкрита давно — беремо свіжу наявність перед відправкою
+   try {
+      const snap = await getDocs(query(collection(db, "products"), orderBy("createdAt", "desc")));
+      products = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+   } catch (e) {
+      console.error("Не вдалося перевірити наявність:", e);
+   }
+   if (cartHasOut()) {
+      updateCartUI();
+      renderProducts();
+      showScreen("screenCart", "left");
+      return;
+   }
 
    const val = (id) => escTg(document.getElementById(id).value.trim());
    const name = val("fName");

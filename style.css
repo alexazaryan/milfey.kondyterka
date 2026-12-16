@@ -2314,3 +2314,25 @@ select:focus {
    position: relative;
    z-index: 1;
 }
+
+/* НЕМАЄ В НАЯВНОСТІ */
+.product-badge.badge-out {
+   background: #6b7b82;
+}
+.card.out .card-img,
+.product-detail.out .product-detail-main {
+   background: var(--teal-light);
+}
+.card.out .card-img img,
+.product-detail.out .product-detail-main img {
+   opacity: 0.45;
+}
+.btn-teal.out:disabled {
+   background: #b8c4c9;
+}
+.cart-item-out {
+   font-size: 13px;
+   color: #c0392b;
+   font-weight: 700;
+   margin-top: 2px;
+}
