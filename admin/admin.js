@@ -879,7 +879,7 @@ function oCards(anim) {
       vis
          .map(
             (o, k) =>
-               `<div class="o-wrap" data-id="${oEsc(o.id)}"><div class="o-delp"><span>Видалити?</span><button type="button" class="o-dy">Так</button><button type="button" class="o-dn">Ні</button></div><div class="o-oc" style="animation-delay:${k * 60}ms"><div class="o-c1"><b>${oEsc(o.n)}</b><span>${oEsc(o.d)}</span></div><div class="o-c2"><span class="o-amt">${oMoney(oTot(o))}</span><button type="button" class="o-st o-s${o.st} ${o.st === 1 ? "o-fin" : ""}">${O_STATUS[o.st]}${o.st < 1 ? " ›" : " ✓"}</button></div></div></div>`,
+               `<div class="o-wrap" data-id="${oEsc(o.id)}"><div class="o-delp"><button type="button" class="o-trash" aria-label="Видалити"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg></button></div><div class="o-oc" style="animation-delay:${k * 60}ms"><div class="o-c1"><b>${oEsc(o.n)}</b><span>${oEsc(o.d)}</span></div><div class="o-c2"><span class="o-amt">${oMoney(oTot(o))}</span><button type="button" class="o-st o-s${o.st} ${o.st === 1 ? "o-fin" : ""}">${O_STATUS[o.st]}${o.st < 1 ? " ›" : " ✓"}</button></div></div></div>`,
          )
          .join("") +
       (rows.length > vis.length
@@ -895,7 +895,7 @@ function oCards(anim) {
 }
 
 const oById = (id) => ORD.find((o) => o.id === id);
-const O_PANEL = 176; // ширина панелі «Видалити? Так / Ні»
+const O_PANEL = 84; // ширина панелі з іконкою кошика
 
 function oCloseSwipes(except) {
    document.querySelectorAll("#o-cards .o-wrap.open").forEach((w) => {
@@ -963,37 +963,38 @@ function oBindCard(w) {
       const o = oById(id);
       if (o) oShowOrder(ORD.indexOf(o));
    });
-   w.querySelector(".o-dn").onclick = () => {
-      w.classList.remove("open");
-      card.style.transform = "";
-   };
-   w.querySelector(".o-dy").onclick = async () => {
+   // Кошик відкриває те саме вікно «Так / Ні», що й у відкритому заказі
+   w.querySelector(".o-trash").onclick = () => {
       const o = oById(id);
       if (!o) return;
-      w.querySelector(".o-dy").style.pointerEvents = "none";
-      try {
-         await deleteDoc(doc(db, "orders", id));
-      } catch (e) {
-         console.error("Замовлення не видалено:", e);
-         w.querySelector(".o-dy").style.pointerEvents = "";
-         w.classList.remove("open");
-         card.style.transform = "";
-         return oToast("Не вдалося видалити замовлення");
-      }
-      // плавно згортаємо картку
-      w.style.height = w.offsetHeight + "px";
-      void w.offsetWidth;
-      w.classList.add("gone");
-      w.style.height = "0px";
-      ORD = ORD.filter((x) => x.id !== id);
-      ORD.forEach((x, i) => { x.no = ORD.length - i; });
-      oBadge();
-      oToast("Замовлення видалено");
-      setTimeout(() => {
-         w.remove();
-         const box = oq("cards");
-         if (box && !box.querySelector(".o-wrap")) { oFilters(); oCards(false); }
-      }, 380);
+      oConfirm(
+         "Видалити замовлення № " + o.no + "?",
+         o.n + " · " + oMoney(oTot(o)) + ". Це не можна скасувати.",
+         async () => {
+            try {
+               await deleteDoc(doc(db, "orders", id));
+            } catch (e) {
+               console.error("Замовлення не видалено:", e);
+               w.classList.remove("open");
+               card.style.transform = "";
+               return oToast("Не вдалося видалити замовлення");
+            }
+            // плавно згортаємо картку
+            w.style.height = w.offsetHeight + "px";
+            void w.offsetWidth;
+            w.classList.add("gone");
+            w.style.height = "0px";
+            ORD = ORD.filter((x) => x.id !== id);
+            ORD.forEach((x, i) => { x.no = ORD.length - i; });
+            oBadge();
+            oToast("Замовлення видалено");
+            setTimeout(() => {
+               w.remove();
+               const box = oq("cards");
+               if (box && !box.querySelector(".o-wrap")) { oFilters(); oCards(false); }
+            }, 380);
+         },
+      );
    };
    const st = w.querySelector(".o-st");
    st.onclick = (e) => {
