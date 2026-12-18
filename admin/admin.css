@@ -655,8 +655,8 @@ select:focus {
 #ord .o-segb button{all:unset;cursor:pointer;text-align:center;padding:10px 2px;font-family:"Nunito",sans-serif;font-size:14px;font-weight:800;color:#4a6f7c;transition:color .25s;white-space:nowrap}
 #ord .o-segb button.on{color:#fff}
 #o-cards{display:flex;flex-direction:column;gap:10px}
-#ord .o-oc{background:#f7fbfd;border:1.5px solid #d5e8f0;border-radius:20px;padding:14px 16px;cursor:pointer;animation:o-cin .45s var(--o-ease) both;transition:transform .2s var(--o-ease),border-color .25s,opacity .3s}
-#ord .o-oc:active{transform:scale(.985)}
+#ord .o-oc{background:#f7fbfd;border:1.5px solid #d5e8f0;border-radius:20px;padding:14px 16px;cursor:pointer;animation:o-cin .45s var(--o-ease) backwards;transition:transform .3s var(--o-ease),border-color .25s,opacity .3s;position:relative;z-index:1;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+
 @keyframes o-cin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 #o-cards.o-na .o-oc{animation:none}
 #ord .o-c1{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
@@ -716,3 +716,14 @@ select:focus {
 #o-modal .o-no{background:#e9f3f8;color:#4a6f7c}
 #o-modal .o-yes{background:#e5483d;color:#fff}
 @media (prefers-reduced-motion:reduce){#o-modal,#o-modal .o-mc{transition:none!important}}
+
+#ord .o-wrap{position:relative;border-radius:20px;overflow:hidden;transition:height .38s var(--o-ease),opacity .3s,margin-bottom .38s var(--o-ease)}
+#ord .o-wrap.gone{opacity:0;margin-bottom:-10px}
+#ord .o-delp{position:absolute;top:0;bottom:0;right:0;width:176px;border-radius:20px;background:#fdecec;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 10px;font-family:"Nunito",sans-serif}
+#ord .o-delp span{font-size:13px;font-weight:800;color:#c4382f}
+#ord .o-delp button{all:unset;cursor:pointer;box-sizing:border-box;padding:9px 13px;border-radius:50px;font-family:"Nunito",sans-serif;font-size:14px;font-weight:800;transition:transform .15s cubic-bezier(.2,.7,.2,1)}
+#ord .o-delp button:active{transform:scale(.93)}
+#ord .o-dy{background:#e5483d;color:#fff}
+#ord .o-dn{background:#fff;color:#4a6f7c}
+#ord .o-form input.o-err,#ord .o-form textarea.o-err{border-color:#e5483d;box-shadow:0 0 0 3px rgba(229,72,61,.15)}
+#o-modal .o-yes.g{background:#43a047}

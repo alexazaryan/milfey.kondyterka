@@ -811,8 +811,8 @@ async function loadOrders() {
             dl: x.delivery || "—",
             d: oDate(ts),
             st: x.status === 1 ? 1 : 0,
-            it: (x.items || []).map((a) => [a.t || "", Number(a.s) || 0]),
-            total: Number(x.total) || 0,
+            it: (x.items || []).map((a) => [a.t || "", Math.min(999999999, Math.max(0, Number(a.s) || 0))]),
+            total: Math.min(999999999, Math.max(0, Number(x.total) || 0)),
          };
       });
       oLoaded = true;
@@ -879,7 +879,7 @@ function oCards(anim) {
       vis
          .map(
             (o, k) =>
-               `<div class="o-oc" style="animation-delay:${k * 60}ms" data-i="${ORD.indexOf(o)}"><div class="o-c1"><b>${oEsc(o.n)}</b><span>${oEsc(o.d)}</span></div><div class="o-c2"><span class="o-amt">${oMoney(oTot(o))}</span><button type="button" class="o-st o-s${o.st} ${o.st === 1 ? "o-fin" : ""}" data-s="${ORD.indexOf(o)}">${O_STATUS[o.st]}${o.st < 1 ? " ›" : " ✓"}</button></div></div>`,
+               `<div class="o-wrap" data-id="${oEsc(o.id)}"><div class="o-delp"><span>Видалити?</span><button type="button" class="o-dy">Так</button><button type="button" class="o-dn">Ні</button></div><div class="o-oc" style="animation-delay:${k * 60}ms"><div class="o-c1"><b>${oEsc(o.n)}</b><span>${oEsc(o.d)}</span></div><div class="o-c2"><span class="o-amt">${oMoney(oTot(o))}</span><button type="button" class="o-st o-s${o.st} ${o.st === 1 ? "o-fin" : ""}">${O_STATUS[o.st]}${o.st < 1 ? " ›" : " ✓"}</button></div></div></div>`,
          )
          .join("") +
       (rows.length > vis.length
@@ -891,21 +891,124 @@ function oCards(anim) {
          oShown = vis.length + 15;
          oCards(false);
       };
-   box.querySelectorAll("[data-i]").forEach((c) => {
-      c.onclick = () => oShowOrder(+c.dataset.i);
+   box.querySelectorAll(".o-wrap").forEach((w) => oBindCard(w));
+}
+
+const oById = (id) => ORD.find((o) => o.id === id);
+const O_PANEL = 176; // ширина панелі «Видалити? Так / Ні»
+
+function oCloseSwipes(except) {
+   document.querySelectorAll("#o-cards .o-wrap.open").forEach((w) => {
+      if (w !== except) {
+         w.classList.remove("open");
+         w.querySelector(".o-oc").style.transform = "";
+      }
    });
-   box.querySelectorAll("[data-s]").forEach((b) => {
-      b.onclick = (e) => {
-         e.stopPropagation();
-         const o = ORD[+b.dataset.s];
-         if (o.st >= 1) return oToast("Вже відправлено");
+}
+
+// Картка: клік — відкрити заказ; тягнемо вбік (палець або миша) — виїжджає «Видалити? Так / Ні»
+function oBindCard(w) {
+   const card = w.querySelector(".o-oc");
+   const id = w.dataset.id;
+   let x0 = 0, y0 = 0, dx = 0, drag = false, moved = false, base = 0, pid = null;
+   card.addEventListener("pointerdown", (e) => {
+      if (e.target.closest(".o-st") || (e.pointerType === "mouse" && e.button !== 0)) return;
+      pid = e.pointerId;
+      x0 = e.clientX;
+      y0 = e.clientY;
+      dx = 0;
+      drag = false;
+      moved = false;
+      base = w.classList.contains("open") ? -O_PANEL : 0;
+   });
+   card.addEventListener("pointermove", (e) => {
+      if (pid !== e.pointerId) return;
+      const mx = e.clientX - x0, my = e.clientY - y0;
+      if (!drag) {
+         if (Math.abs(mx) > 8 && Math.abs(mx) > Math.abs(my)) {
+            drag = true;
+            moved = true;
+            oCloseSwipes(w);
+            card.style.transition = "none";
+            try { card.setPointerCapture(pid); } catch (er) {}
+         } else if (Math.abs(my) > 8) {
+            pid = null;
+            return;
+         } else return;
+      }
+      dx = mx;
+      const x = Math.max(-O_PANEL - 24, Math.min(0, base + dx));
+      card.style.transform = `translateX(${x}px)`;
+   });
+   const end = (e) => {
+      if (pid !== e.pointerId) return;
+      pid = null;
+      if (!drag) return;
+      drag = false;
+      card.style.transition = "";
+      const open = base + dx < -O_PANEL / 2;
+      w.classList.toggle("open", open);
+      card.style.transform = open ? `translateX(${-O_PANEL}px)` : "";
+   };
+   card.addEventListener("pointerup", end);
+   card.addEventListener("pointercancel", end);
+   card.addEventListener("click", () => {
+      if (moved) { moved = false; return; }
+      if (w.classList.contains("open")) {
+         w.classList.remove("open");
+         card.style.transform = "";
+         return;
+      }
+      oCloseSwipes(w);
+      const o = oById(id);
+      if (o) oShowOrder(ORD.indexOf(o));
+   });
+   w.querySelector(".o-dn").onclick = () => {
+      w.classList.remove("open");
+      card.style.transform = "";
+   };
+   w.querySelector(".o-dy").onclick = async () => {
+      const o = oById(id);
+      if (!o) return;
+      w.querySelector(".o-dy").style.pointerEvents = "none";
+      try {
+         await deleteDoc(doc(db, "orders", id));
+      } catch (e) {
+         console.error("Замовлення не видалено:", e);
+         w.querySelector(".o-dy").style.pointerEvents = "";
+         w.classList.remove("open");
+         card.style.transform = "";
+         return oToast("Не вдалося видалити замовлення");
+      }
+      // плавно згортаємо картку
+      w.style.height = w.offsetHeight + "px";
+      void w.offsetWidth;
+      w.classList.add("gone");
+      w.style.height = "0px";
+      ORD = ORD.filter((x) => x.id !== id);
+      ORD.forEach((x, i) => { x.no = ORD.length - i; });
+      oBadge();
+      oToast("Замовлення видалено");
+      setTimeout(() => {
+         w.remove();
+         const box = oq("cards");
+         if (box && !box.querySelector(".o-wrap")) { oFilters(); oCards(false); }
+      }, 380);
+   };
+   const st = w.querySelector(".o-st");
+   st.onclick = (e) => {
+      e.stopPropagation();
+      const o = oById(id);
+      if (!o) return;
+      if (o.st >= 1) return oToast("Вже відправлено");
+      oConfirm("Точно відправлено?", "№ " + o.no + " · " + o.n + " · " + oMoney(oTot(o)), () =>
          oChangeStatus(o, 1, () => {
             oBadge();
             oFilters();
             oCards(false);
-         });
-      };
-   });
+         }),
+      { yes: "Так", green: true });
+   };
 }
 
 // Ставимо статус одразу, пишемо в базу; якщо не вийшло — повертаємо як було
@@ -914,9 +1017,7 @@ async function oChangeStatus(o, v, redraw) {
    if (v === was) return;
    o.st = v;
    redraw();
-   oToast("№ " + o.no + ": " + (v === 1 ? "відправлено" : "новий"), () => {
-      oChangeStatus(o, was, redraw);
-   });
+   oToast("№ " + o.no + ": " + (v === 1 ? "відправлено" : "знову новий"));
    try {
       await updateDoc(doc(db, "orders", o.id), { status: v });
    } catch (e) {
@@ -928,12 +1029,13 @@ async function oChangeStatus(o, v, redraw) {
 }
 
 // Плавне вікно «Так / Ні»
-function oConfirm(title, text, onYes) {
+function oConfirm(title, text, onYes, opt) {
+   opt = opt || {};
    const old = document.getElementById("o-modal");
    if (old) old.remove();
    const m = document.createElement("div");
    m.id = "o-modal";
-   m.innerHTML = `<div class="o-mc"><h4>${oEsc(title)}</h4><p>${oEsc(text)}</p><div class="o-mb"><button type="button" class="o-no">Ні</button><button type="button" class="o-yes">Так, видалити</button></div></div>`;
+   m.innerHTML = `<div class="o-mc"><h4>${oEsc(title)}</h4><p>${oEsc(text)}</p><div class="o-mb"><button type="button" class="o-no">Ні</button><button type="button" class="o-yes${opt.green ? " g" : ""}">${oEsc(opt.yes || "Так, видалити")}</button></div></div>`;
    document.body.appendChild(m);
    const close = () => {
       m.classList.remove("on");
@@ -997,7 +1099,14 @@ function oShowOrder(i) {
    oq("sw")
       .querySelectorAll("button")
       .forEach((b) => {
-         b.onclick = () => oChangeStatus(o, +b.dataset.k, paint);
+         b.onclick = () => {
+            const nw = +b.dataset.k;
+            if (nw === o.st) return;
+            if (nw === 1)
+               oConfirm("Точно відправлено?", "№ " + o.no + " · " + o.n + " · " + oMoney(oTot(o)), () => oChangeStatus(o, 1, paint), { yes: "Так", green: true });
+            else
+               oConfirm("Скасувати «Відправлено»?", "Замовлення знову стане новим.", () => oChangeStatus(o, 0, paint), { yes: "Так" });
+         };
       });
    oq("del").onclick = () =>
       oConfirm(
@@ -1024,16 +1133,40 @@ function oShowAdd() {
    oSaveState("add");
    oAnimView();
    document.querySelector("#ord .o-tabs").style.display = "none";
-   oq("body").innerHTML = `<button type="button" class="o-back" id="o-bk">← Назад</button><div class="o-box o-form"><label>Ім'я<input id="o-fn" type="text" placeholder="Ім'я клієнта" autocomplete="off" maxlength="120"></label><label>Телефон<input id="o-fp" type="tel" placeholder="+380…" maxlength="40"></label><label>Що замовили<textarea id="o-fw" placeholder="Наприклад: торт «Горіховий» × 2" maxlength="400"></textarea></label><label>Сума, грн<input id="o-fs" type="number" inputmode="numeric" placeholder="0" min="0"></label><label>Місто (Нова Пошта)<input id="o-fc" type="text" placeholder="Київ" autocomplete="off" maxlength="80"></label><label>Відділення НП (номер)<input id="o-fnp" type="text" inputmode="numeric" placeholder="12" autocomplete="off" maxlength="10"></label><label>Інше: самовивіз, по Києву…<input id="o-fo" type="text" placeholder="Необов'язково" autocomplete="off" maxlength="150"></label></div><button type="button" class="o-add" id="o-fsv">Додати замовлення</button>`;
+   oq("body").innerHTML = `<button type="button" class="o-back" id="o-bk">← Назад</button><div class="o-box o-form"><label>Ім'я<input id="o-fn" type="text" placeholder="Ім'я клієнта" autocomplete="off" maxlength="60"></label><label>Телефон<input id="o-fp" type="tel" placeholder="+380671234567" inputmode="tel" autocomplete="off" maxlength="20"></label><label>Що замовили<textarea id="o-fw" placeholder="Наприклад: торт «Горіховий» × 2" maxlength="400"></textarea></label><label>Сума, грн<input id="o-fs" type="text" inputmode="numeric" placeholder="0" autocomplete="off" maxlength="6"></label><label>Місто (Нова Пошта)<input id="o-fc" type="text" placeholder="Київ" autocomplete="off" maxlength="50"></label><label>Відділення НП (номер)<input id="o-fnp" type="text" inputmode="numeric" placeholder="12" autocomplete="off" maxlength="4"></label><label>Інше: самовивіз, по Києву…<input id="o-fo" type="text" placeholder="Необов'язково" autocomplete="off" maxlength="150"></label></div><button type="button" class="o-add" id="o-fsv">Додати замовлення</button>`;
    oq("bk").onclick = () => {
       oAnimView();
       oShowList();
    };
+   // Обмеження полів: телефон — цифри/+/пробіл/дужки/дефіс, сума і номер відділення — тільки цифри
+   const keep = (id, re) => {
+      oq(id).addEventListener("input", (e) => {
+         const v = e.target.value.replace(re, "");
+         if (v !== e.target.value) e.target.value = v;
+         e.target.classList.remove("o-err");
+      });
+   };
+   keep("fp", /[^\d+()\s-]/g);
+   keep("fs", /\D/g);
+   keep("fnp", /\D/g);
+   ["fn", "fw", "fc", "fo"].forEach((id) =>
+      oq(id).addEventListener("input", (e) => e.target.classList.remove("o-err")),
+   );
    oq("fsv").onclick = async () => {
       const name = oq("fn").value.trim();
       const what = oq("fw").value.trim();
-      if (!name || !what) return oToast("Вкажіть ім'я та що замовили");
-      const sum = Math.max(0, Math.round(Number(oq("fs").value) || 0));
+      const phone = oq("fp").value.trim();
+      const digits = phone.replace(/\D/g, "").length;
+      const sum = parseInt(oq("fs").value, 10) || 0;
+      const bad = (id, msg) => {
+         oq(id).classList.add("o-err");
+         oq(id).focus();
+         oToast(msg);
+      };
+      if (name.length < 2) return bad("fn", "Вкажіть ім'я клієнта");
+      if (digits < 10 || digits > 15) return bad("fp", "Телефон: від 10 до 15 цифр");
+      if (!what) return bad("fw", "Вкажіть, що замовили");
+      if (sum < 1 || sum > 999999) return bad("fs", "Сума: від 1 до 999 999 грн");
       const btn = oq("fsv");
       btn.style.pointerEvents = "none";
       try {
@@ -1041,7 +1174,7 @@ function oShowAdd() {
             name,
             company: "",
             type: "Додано вручну",
-            phone: oq("fp").value.trim() || "—",
+            phone,
             email: "",
             delivery: oDelivery(),
             comment: "",
