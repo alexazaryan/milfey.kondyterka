@@ -701,3 +701,18 @@ select:focus {
 #o-toast button{all:unset;cursor:pointer;color:#7fd3ee;font-weight:800;padding:4px 2px}
 #o-toast.on{opacity:1;transform:translateX(-50%)}
 @media (prefers-reduced-motion:reduce){#ord *,#ord *::before,#ord *::after{animation:none!important;transition:none!important}}
+
+#ord .o-del{all:unset;cursor:pointer;box-sizing:border-box;width:100%;text-align:center;padding:13px;border-radius:50px;border:2px solid #e5483d;color:#e5483d;font-family:"Nunito",sans-serif;font-weight:800;font-size:15px;transition:background .25s,color .25s,transform .15s cubic-bezier(.2,.7,.2,1)}
+#ord .o-del:active{transform:scale(.97);background:#e5483d;color:#fff}
+#o-modal{position:fixed;inset:0;z-index:60;background:rgba(19,32,30,.45);display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;transition:opacity .3s}
+#o-modal.on{opacity:1}
+#o-modal .o-mc{background:#fff;border-radius:26px;padding:24px 22px 20px;max-width:380px;width:100%;box-shadow:0 12px 40px rgba(0,0,0,.25);transform:translateY(16px) scale(.96);transition:transform .35s cubic-bezier(.2,.7,.2,1);font-family:"Nunito",sans-serif}
+#o-modal.on .o-mc{transform:none}
+#o-modal h4{margin:0 0 8px;font-size:19px;font-weight:800;color:#1a2d35}
+#o-modal p{margin:0 0 18px;font-size:14px;color:#4a6f7c;font-weight:600;line-height:1.4}
+#o-modal .o-mb{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#o-modal .o-mb button{all:unset;cursor:pointer;box-sizing:border-box;text-align:center;padding:13px 8px;border-radius:50px;font-family:"Nunito",sans-serif;font-weight:800;font-size:15px;transition:transform .15s cubic-bezier(.2,.7,.2,1)}
+#o-modal .o-mb button:active{transform:scale(.96)}
+#o-modal .o-no{background:#e9f3f8;color:#4a6f7c}
+#o-modal .o-yes{background:#e5483d;color:#fff}
+@media (prefers-reduced-motion:reduce){#o-modal,#o-modal .o-mc{transition:none!important}}
