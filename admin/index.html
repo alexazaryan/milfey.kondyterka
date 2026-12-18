@@ -48,6 +48,16 @@
          </div>
 
          <div class="admin-wrap">
+            <!-- ВКЛАДКИ: ТОВАРИ / ЗАМОВЛЕННЯ -->
+            <div id="ord">
+               <div class="o-tabs">
+                  <button type="button" id="o-tabP" onclick="oTab('p')">Товари</button>
+                  <button type="button" id="o-tabO" class="on" onclick="oTab('o')">Замовлення <span class="o-bad o-z" id="o-bad"></span></button>
+               </div>
+               <div id="o-paneO" class="o-sec"><div class="o-body" id="o-body"></div></div>
+            </div>
+
+            <div id="o-paneP" class="o-hid" style="display: flex; flex-direction: column; gap: 36px">
             <!-- ОБКЛАДИНКИ КАТЕГОРІЙ -->
             <div class="admin-form">
                <div class="accordion-header" onclick="toggleCoverAccordion()">
@@ -314,8 +324,11 @@
                <h3>Список товарів</h3>
                <div id="products-list"></div>
             </div>
+            </div>
          </div>
       </div>
+
+      <div id="o-toast"></div>
 
       <button id="scrollTopBtn" class="scroll-top-btn" aria-label="Вгору" title="Вгору">↑</button>
       <script type="module" src="/admin/admin.js"></script>

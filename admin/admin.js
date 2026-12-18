@@ -33,6 +33,7 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 
 const PRODUCT_LIMIT = 50;
+const O_TAB_KEY = "milfeyAdminTab"; // запам'ятовує вкладку до виходу з адмінки
 
 let editingId = null;
 let existingPhotos = ["", "", ""]; // фото, які вже збережені (при редагуванні)
@@ -58,6 +59,7 @@ window.login = async function () {
 };
 
 window.logout = async function () {
+   try { sessionStorage.removeItem(O_TAB_KEY); } catch (e) {}
    await signOut(auth);
 };
 
@@ -72,6 +74,7 @@ onAuthStateChanged(auth, (user) => {
    if (user) {
       showAdmin();
    } else {
+      try { sessionStorage.removeItem(O_TAB_KEY); } catch (e) {}
       document.getElementById("login-screen").style.display = "flex";
       document.getElementById("admin-screen").style.display = "none";
    }
@@ -84,6 +87,7 @@ function showAdmin() {
    loadProducts();
    loadCoverPhotos();
    loadOrderRulesAdmin();
+   oInit();
 }
 
 /* ===================== СТИСНЕННЯ ФОТО ===================== */
@@ -710,3 +714,327 @@ window.saveOrderRules = async function () {
       window.scrollTo({ top: 0, behavior: "smooth" }),
    );
 })();
+
+/* ===================== ЗАМОВЛЕННЯ (вкладка CRM) ===================== */
+const O_STATUS = ["Новий", "Відправлено"];
+const O_SEG = [["all", "Усі"], ["0", "Нові"], ["1", "Відправлені"]];
+let ORD = []; // замовлення, найновіші зверху
+let oFilter = "all";
+let oShown = 15;
+let oView = "list"; // list | order | add
+let oLoaded = false;
+let oLoadFailed = false;
+
+const oq = (id) => document.getElementById("o-" + id);
+const oEsc = (v) =>
+   String(v == null ? "" : v)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+const oMoney = (n) =>
+   String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " грн";
+const oTot = (o) => o.total || o.it.reduce((a, x) => a + x[1], 0);
+
+function oDate(d) {
+   if (!d) return "—";
+   const pad = (n) => String(n).padStart(2, "0");
+   const hm = pad(d.getHours()) + ":" + pad(d.getMinutes());
+   const day = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+   const diff = Math.round((day(new Date()) - day(d)) / 864e5);
+   if (diff === 0) return "Сьогодні, " + hm;
+   if (diff === 1) return "Вчора, " + hm;
+   return pad(d.getDate()) + "." + pad(d.getMonth() + 1) + ", " + hm;
+}
+
+function oToast(text, undo) {
+   const e = oq("toast");
+   e.innerHTML = "";
+   const sp = document.createElement("span");
+   sp.textContent = text;
+   e.appendChild(sp);
+   if (undo) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = "Скасувати";
+      b.onclick = () => {
+         undo();
+         e.classList.remove("on");
+      };
+      e.appendChild(b);
+      e.style.pointerEvents = "auto";
+   } else {
+      e.style.pointerEvents = "none";
+   }
+   e.classList.add("on");
+   clearTimeout(oToast.t);
+   oToast.t = setTimeout(
+      () => {
+         e.classList.remove("on");
+         e.style.pointerEvents = "none";
+      },
+      undo ? 5000 : 1800,
+   );
+}
+
+function oBadge() {
+   const n = ORD.filter((o) => o.st === 0).length;
+   const b = oq("bad");
+   b.textContent = n;
+   b.classList.toggle("o-z", !n);
+}
+
+async function loadOrders() {
+   try {
+      const snap = await getDocs(
+         query(collection(db, "orders"), orderBy("createdAt", "desc")),
+      );
+      const n = snap.size;
+      ORD = snap.docs.map((d, i) => {
+         const x = d.data();
+         const ts = x.createdAt && x.createdAt.toDate ? x.createdAt.toDate() : null;
+         return {
+            id: d.id,
+            no: n - i,
+            n: x.name || "—",
+            co: x.company || "",
+            tp: x.type || "",
+            ph: x.phone || "",
+            em: x.email || "",
+            dl: x.delivery || "—",
+            d: oDate(ts),
+            st: x.status === 1 ? 1 : 0,
+            it: (x.items || []).map((a) => [a.t || "", Number(a.s) || 0]),
+            total: Number(x.total) || 0,
+         };
+      });
+      oLoaded = true;
+      oLoadFailed = false;
+   } catch (e) {
+      console.error("Замовлення не завантажились:", e);
+      oLoadFailed = true;
+      oToast("Не вдалося завантажити замовлення");
+   }
+   oBadge();
+   if (oView === "list" && oq("cards")) {
+      oFilters();
+      oCards(false);
+   }
+}
+
+function oFilters() {
+   oq("segb").innerHTML = O_SEG.map(
+      (c) =>
+         `<button type="button" class="${oFilter === c[0] ? "on" : ""}" data-f="${c[0]}">${c[1]}</button>`,
+   ).join("");
+   oq("ind").style.transform = `translateX(${O_SEG.findIndex((c) => c[0] === oFilter) * 100}%)`;
+   oq("segb")
+      .querySelectorAll("button")
+      .forEach((b) => {
+         b.onclick = () => {
+            oFilter = b.dataset.f;
+            oShown = 15;
+            oFilters();
+            oCards(true);
+         };
+      });
+   oBadge();
+}
+
+function oCards(anim) {
+   const box = oq("cards");
+   if (!box) return;
+   const rows = ORD.filter((o) => oFilter === "all" || o.st === +oFilter);
+   const lastNew = rows.map((o) => o.st).lastIndexOf(0);
+   const n =
+      oFilter === "0"
+         ? rows.length
+         : oFilter === "all"
+           ? Math.max(oShown, lastNew + 3)
+           : oShown;
+   const vis = rows.slice(0, n);
+   box.classList.toggle("o-na", !anim);
+   if (!rows.length) {
+      box.innerHTML =
+         '<div class="o-empty">' +
+         (!oLoaded
+            ? oLoadFailed
+               ? "Не вдалося завантажити замовлення"
+               : "Завантаження…"
+            : oFilter === "0"
+              ? "Нових замовлень немає"
+              : "Замовлень немає") +
+         "</div>";
+      return;
+   }
+   box.innerHTML =
+      vis
+         .map(
+            (o, k) =>
+               `<div class="o-oc" style="animation-delay:${k * 60}ms" data-i="${ORD.indexOf(o)}"><div class="o-c1"><b>${oEsc(o.n)}</b><span>${oEsc(o.d)}</span></div><div class="o-c2"><span class="o-amt">${oMoney(oTot(o))}</span><button type="button" class="o-st o-s${o.st} ${o.st === 1 ? "o-fin" : ""}" data-s="${ORD.indexOf(o)}">${O_STATUS[o.st]}${o.st < 1 ? " ›" : " ✓"}</button></div></div>`,
+         )
+         .join("") +
+      (rows.length > vis.length
+         ? '<button type="button" class="o-more" id="o-more">Показати ще</button>'
+         : "");
+   const mb = oq("more");
+   if (mb)
+      mb.onclick = () => {
+         oShown = vis.length + 15;
+         oCards(false);
+      };
+   box.querySelectorAll("[data-i]").forEach((c) => {
+      c.onclick = () => oShowOrder(+c.dataset.i);
+   });
+   box.querySelectorAll("[data-s]").forEach((b) => {
+      b.onclick = (e) => {
+         e.stopPropagation();
+         const o = ORD[+b.dataset.s];
+         if (o.st >= 1) return oToast("Вже відправлено");
+         oChangeStatus(o, 1, () => {
+            oBadge();
+            oFilters();
+            oCards(false);
+         });
+      };
+   });
+}
+
+// Ставимо статус одразу, пишемо в базу; якщо не вийшло — повертаємо як було
+async function oChangeStatus(o, v, redraw) {
+   const was = o.st;
+   if (v === was) return;
+   o.st = v;
+   redraw();
+   oToast("№ " + o.no + ": " + (v === 1 ? "відправлено" : "новий"), () => {
+      oChangeStatus(o, was, redraw);
+   });
+   try {
+      await updateDoc(doc(db, "orders", o.id), { status: v });
+   } catch (e) {
+      console.error("Статус не збережено:", e);
+      o.st = was;
+      redraw();
+      oToast("Не вдалося зберегти статус");
+   }
+}
+
+function oShowList() {
+   oView = "list";
+   document.querySelector("#ord .o-tabs").style.display = "";
+   oq("body").innerHTML =
+      '<button type="button" class="o-add o-spr" id="o-add"><span>+ Додати замовлення</span></button><div class="o-seg"><i class="o-ind" id="o-ind"></i><div class="o-segb" id="o-segb"></div></div><div id="o-cards"></div>';
+   oq("add").onclick = oShowAdd;
+   oFilters();
+   oCards(true);
+}
+
+function oAnimView() {
+   const b = oq("body");
+   b.classList.remove("o-vin");
+   void b.offsetWidth;
+   b.classList.add("o-vin");
+}
+
+function oShowOrder(i) {
+   const o = ORD[i];
+   if (!o) return;
+   oView = "order";
+   oAnimView();
+   document.querySelector("#ord .o-tabs").style.display = "none";
+   oq("body").innerHTML = `<button type="button" class="o-back" id="o-bk">← Назад</button>
+ <div class="o-box"><div class="o-sw k${o.st}" id="o-sw"><i class="o-swi" style="transform:translateX(${o.st * 100}%)"></i>${O_STATUS.map((s, k) => `<button type="button" data-k="${k}" class="${o.st === k ? "on" : ""}">${s}</button>`).join("")}</div></div>
+ <div class="o-box"><div class="o-who">${oEsc(o.n)}</div>${o.co ? `<div class="o-sub">${oEsc(o.co)}</div>` : ""}<a class="o-tel" href="tel:${oEsc(o.ph.replace(/\s/g, ""))}">📞 ${oEsc(o.ph)}</a>${o.em ? `<div class="o-sub">Email: ${oEsc(o.em)}</div>` : ""}<div class="o-sub">${oEsc(o.tp)}</div></div>
+ <div class="o-box">${o.it.map((x) => `<div class="o-it"><span>${oEsc(x[0])}</span><b>${oMoney(x[1])}</b></div>`).join("")}<div class="o-tot"><span>Разом</span><span>${oMoney(oTot(o))}</span></div><div class="o-line">🚚 <b>${oEsc(o.dl)}</b></div></div>`;
+   oq("bk").onclick = () => {
+      oAnimView();
+      oShowList();
+   };
+   const paint = () => {
+      const sw = oq("sw");
+      sw.className = "o-sw k" + o.st;
+      sw.querySelector(".o-swi").style.transform = `translateX(${o.st * 100}%)`;
+      sw.querySelectorAll("button").forEach((x) =>
+         x.classList.toggle("on", +x.dataset.k === o.st),
+      );
+      oBadge();
+   };
+   oq("sw")
+      .querySelectorAll("button")
+      .forEach((b) => {
+         b.onclick = () => oChangeStatus(o, +b.dataset.k, paint);
+      });
+   oBadge();
+}
+
+function oShowAdd() {
+   oView = "add";
+   oAnimView();
+   document.querySelector("#ord .o-tabs").style.display = "none";
+   oq("body").innerHTML = `<button type="button" class="o-back" id="o-bk">← Назад</button><div class="o-box o-form"><label>Ім'я<input id="o-fn" type="text" placeholder="Ім'я клієнта" autocomplete="off" maxlength="120"></label><label>Телефон<input id="o-fp" type="tel" placeholder="+380…" maxlength="40"></label><label>Що замовили<textarea id="o-fw" placeholder="Наприклад: торт «Горіховий» × 2" maxlength="400"></textarea></label><label>Сума, грн<input id="o-fs" type="number" inputmode="numeric" placeholder="0" min="0"></label><label>Доставка<input id="o-fd" type="text" placeholder="Нова Пошта · Київ, відділення 12" autocomplete="off" maxlength="250"></label></div><button type="button" class="o-add" id="o-fsv">Додати замовлення</button>`;
+   oq("bk").onclick = () => {
+      oAnimView();
+      oShowList();
+   };
+   oq("fsv").onclick = async () => {
+      const name = oq("fn").value.trim();
+      const what = oq("fw").value.trim();
+      if (!name || !what) return oToast("Вкажіть ім'я та що замовили");
+      const sum = Math.max(0, Math.round(Number(oq("fs").value) || 0));
+      const btn = oq("fsv");
+      btn.style.pointerEvents = "none";
+      try {
+         await addDoc(collection(db, "orders"), {
+            name,
+            company: "",
+            type: "Додано вручну",
+            phone: oq("fp").value.trim() || "—",
+            email: "",
+            delivery: oq("fd").value.trim() || "—",
+            comment: "",
+            source: "manual",
+            status: 0,
+            total: sum,
+            items: [{ t: what, s: sum }],
+            createdAt: new Date(),
+         });
+      } catch (e) {
+         console.error("Замовлення не додано:", e);
+         btn.style.pointerEvents = "";
+         return oToast("Не вдалося додати замовлення");
+      }
+      oFilter = "all";
+      oAnimView();
+      oShowList();
+      await loadOrders();
+      oToast("Замовлення додано");
+   };
+}
+
+window.oTab = function (t) {
+   try { sessionStorage.setItem(O_TAB_KEY, t); } catch (e) {}
+   oq("tabO").classList.toggle("on", t === "o");
+   oq("tabP").classList.toggle("on", t === "p");
+   oq("paneO").classList.toggle("o-hid", t !== "o");
+   oq("paneP").classList.toggle("o-hid", t !== "p");
+   document.getElementById("ord").classList.toggle("p", t === "p");
+   window.scrollTo({ top: 0 });
+   if (t === "o" && oView === "list") loadOrders();
+};
+
+function oInit() {
+   let t = "o";
+   try { t = sessionStorage.getItem(O_TAB_KEY) === "p" ? "p" : "o"; } catch (e) {}
+   oView = "list";
+   oShowList();
+   oTab(t);
+   if (t === "p") loadOrders(); // щоб на вкладці «Товари» теж був лічильник нових
+}
+
+// Повернулись на вкладку браузера — підтягуємо нові замовлення (тільки зі списку)
+document.addEventListener("visibilitychange", () => {
+   if (!document.hidden && auth.currentUser && oView === "list") {
+      const tabOn = !oq("paneO").classList.contains("o-hid");
+      if (tabOn) loadOrders();
+   }
+});
