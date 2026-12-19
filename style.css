@@ -368,6 +368,46 @@ body {
    margin-bottom: 40px;
 }
 
+/* CATALOG LOADING */
+.catalog-loading {
+   text-align: center;
+   padding: 70px 20px 90px;
+}
+.catalog-loading-dots {
+   height: 26px;
+}
+.catalog-loading-dots span {
+   display: inline-block;
+   width: 12px;
+   height: 12px;
+   border-radius: 50%;
+   background: #3a64a0;
+   margin: 0 4px;
+   animation: catalogDotBounce 1s ease-in-out infinite;
+}
+.catalog-loading-dots span:nth-child(2) {
+   animation-delay: 0.15s;
+}
+.catalog-loading-dots span:nth-child(3) {
+   animation-delay: 0.3s;
+}
+.catalog-loading-text {
+   margin-top: 20px;
+   font-size: 16px;
+   font-weight: 800;
+   color: var(--text);
+}
+@keyframes catalogDotBounce {
+   0%,
+   80%,
+   100% {
+      transform: translateY(0);
+   }
+   40% {
+      transform: translateY(-12px);
+   }
+}
+
 /* PRODUCTS EMPTY */
 .products-empty {
    text-align: center;

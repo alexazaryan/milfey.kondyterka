@@ -351,10 +351,14 @@ async function loadCategoryCovers() {
    ====================== */
 async function loadProducts() {
    try {
-      await loadCategoryCovers();
-      await loadOrderRules();
       const q = query(collection(db, "products"), orderBy("createdAt", "desc"));
-      const snapshot = await getDocs(q);
+      const [, , snapRes] = await Promise.allSettled([
+         loadCategoryCovers(),
+         loadOrderRules(),
+         getDocs(q),
+      ]);
+      if (snapRes.status === "rejected") throw snapRes.reason;
+      const snapshot = snapRes.value;
       products = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
       restoreCart();
 
