@@ -53,8 +53,16 @@
                <div class="o-tabs">
                   <button type="button" id="o-tabP" onclick="oTab('p')">Товари</button>
                   <button type="button" id="o-tabO" class="on" onclick="oTab('o')">Замовлення <span class="o-bad o-z" id="o-bad"></span></button>
+                  <button type="button" id="o-tabK" onclick="oTab('k')">Оплата</button>
                </div>
                <div id="o-paneO" class="o-sec"><div class="o-body" id="o-body"></div></div>
+               <div id="o-paneK" class="pay-box o-hid">
+                  <label class="pay-sw"><span>Приймати оплату на сайті</span><input type="checkbox" id="pay-on" /></label>
+                  <label for="pay-pub">Public key</label><input type="text" id="pay-pub" placeholder="i00000000000" autocomplete="off" />
+                  <label for="pay-priv">Private key</label><input type="password" id="pay-priv" autocomplete="new-password" />
+                  <p class="pay-hint">Ключі беруться в кабінеті LiqPay. Гроші надходять одразу на ваш рахунок.</p>
+                  <button type="button" id="pay-save">Зберегти</button>
+               </div>
             </div>
 
             <div id="o-paneP" class="o-hid" style="display: flex; flex-direction: column; gap: 36px">

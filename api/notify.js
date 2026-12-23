@@ -3,6 +3,8 @@
 // Сюда пишет сайт (заказы из корзины, «Співпраця») и AI-ассистент AzaCode (заказы через чат).
 // Если сообщение — это заказ (с сайта или через AI-ассистента), он ещё и сохраняется в Firestore (orders)
 // для вкладки «Замовлення» в админке. Сбой сохранения не мешает отправке в Telegram.
+// Если на сайте включена оплата, сумма к оплате считается здесь по ценам из базы.
+const lib = require("./_lib");
 
 const FB_PROJECT = "milfey-kondyterka";
 const FB_KEY = "AIzaSyBMScsarZua1lDu29-oc4P74-Km3GItMsg"; // публичный ключ веба, он же в admin/firebase.js
@@ -133,9 +135,45 @@ async function saveOrder(o) {
          body: JSON.stringify({ fields }),
          signal: ctrl.signal,
       });
-      if (!r.ok) console.error("orders save", r.status, (await r.text()).slice(0, 300));
+      if (!r.ok) {
+         console.error("orders save", r.status, (await r.text()).slice(0, 300));
+         return "";
+      }
+      return String((await r.json()).name || "").split("/").pop();
    } finally {
       clearTimeout(t);
+   }
+}
+
+// Сумма заказа по ценам из базы: то, что прислал браузер, для оплаты не берём
+async function realSum(cart, retail) {
+   if (!Array.isArray(cart) || !cart.length || cart.length > 60) return 0;
+   let sum = 0;
+   for (const x of cart) {
+      const id = String((x && x.id) || "");
+      const qty = Number(x && x.qty);
+      if (!/^[A-Za-z0-9_-]{1,60}$/.test(id) || !Number.isInteger(qty) || qty < 1 || qty > 100000) return 0;
+      const p = await lib.getDoc("products/" + id);
+      if (!p || p.inStock === false) return 0;
+      const price = retail && Number(p.retailPrice) > 0 ? Number(p.retailPrice) : Number(p.price);
+      if (!(price > 0)) return 0;
+      sum += price * qty;
+   }
+   return sum;
+}
+
+// Помечаем заказ как «к оплате»: сумма и номер. Сбой = заказ остаётся обычным, без оплаты.
+async function preparePayment(id, body) {
+   try {
+      if (!(await lib.paySettings()).on) return null;
+      const paySum = await realSum(body.cart, Boolean(body.retail));
+      if (!paySum) return null;
+      const no = await lib.countOrders().catch(() => 0);
+      await lib.setFields("orders/" + id, { paySum, no, paid: false });
+      return { id, sum: paySum, no };
+   } catch (e) {
+      console.error("payment prepare", e && e.message);
+      return null;
    }
 }
 
@@ -159,15 +197,19 @@ module.exports = async (req, res) => {
          body: JSON.stringify({ chat_id: chat, text, parse_mode: "HTML", disable_web_page_preview: true }),
       });
       const data = await r.json().catch(() => ({}));
+      let pay = null;
       if (data.ok) {
          try {
             const order = parseOrder(text);
-            if (order) await saveOrder(order);
+            if (order) {
+               const id = await saveOrder(order);
+               if (id && order.source === "site") pay = await preparePayment(id, body);
+            }
          } catch (e) {
             console.error("orders save failed", e && e.message);
          }
       }
-      return res.status(data.ok ? 200 : 502).json({ ok: Boolean(data.ok) });
+      return res.status(data.ok ? 200 : 502).json({ ok: Boolean(data.ok), pay });
    } catch (e) {
       return res.status(502).json({ ok: false });
    }

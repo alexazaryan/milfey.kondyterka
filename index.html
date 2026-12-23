@@ -423,6 +423,7 @@
             &nbsp;|&nbsp;
             <a href="mailto:Milfey.kyiv@gmail.com">✉️ Milfey.kyiv@gmail.com</a>
          </p>
+         <p class="legal-links"><a href="/oferta.html">Публічна оферта</a> | <a href="/povernennya.html">Повернення</a></p>
          <p class="footer-dev">
             Розроблено
             <a href="https://azacode.pro" target="_blank">azacode.pro</a>
@@ -657,7 +658,27 @@
                </div>
             </div>
 
-            <div class="drawer-screen right" id="screenSuccess">
+            <div class="drawer-screen right" id="screenPay">
+            <div class="drawer-head">
+               <h2>Оплата</h2>
+               <button class="modal-close" onclick="toggleCart()">✕</button>
+            </div>
+            <div class="drawer-body success-body">
+               <p id="payNo"></p>
+               <h1 id="paySum"></h1>
+               <div class="pay-pc">
+                  <div class="qr" id="payQr"></div>
+                  <b>Наведіть камеру телефону на код і оплатіть</b>
+               </div>
+               <p class="success-text">
+                  Безпечна оплата LiqPay: картка, Apple Pay, Google Pay.<span id="payNova"><br />Доставку Новою Поштою ви сплачуєте при отриманні.</span>
+               </p>
+            </div>
+            <div class="drawer-foot">
+               <a class="btn-teal btn-full pay-btn" id="payBtn" href="#"><span class="pay-ph">Оплатити</span><span class="pay-pc">Оплатити на цьому компʼютері</span></a>
+            </div>
+         </div>
+         <div class="drawer-screen right" id="screenSuccess">
                <div class="drawer-head">
                   <h2>Замовлення</h2>
                   <button class="modal-close" onclick="toggleCart()">✕</button>

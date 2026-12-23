@@ -89,6 +89,7 @@ function showAdmin() {
    loadCoverPhotos();
    loadOrderRulesAdmin();
    oInit();
+   loadPay();
 }
 
 /* ===================== СТИСНЕННЯ ФОТО ===================== */
@@ -813,6 +814,7 @@ async function loadOrders() {
             st: x.status === 1 ? 1 : 0,
             it: (x.items || []).map((a) => [a.t || "", Math.min(999999999, Math.max(0, Number(a.s) || 0))]),
             total: Math.min(999999999, Math.max(0, Number(x.total) || 0)),
+            pay: Number(x.paySum) > 0 ? (x.paid === true ? 1 : 0) : null,
          };
       });
       oLoaded = true;
@@ -879,7 +881,7 @@ function oCards(anim) {
       vis
          .map(
             (o, k) =>
-               `<div class="o-wrap" data-id="${oEsc(o.id)}"><div class="o-delp"><button type="button" class="o-trash" aria-label="Видалити"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg></button></div><div class="o-oc" style="animation-delay:${k * 60}ms"><div class="o-c1"><b>${oEsc(o.n)}</b><span>${oEsc(o.d)}</span></div><div class="o-c2"><span class="o-amt">${oMoney(oTot(o))}</span><button type="button" class="o-st o-s${o.st} ${o.st === 1 ? "o-fin" : ""}">${O_STATUS[o.st]}${o.st < 1 ? " ›" : " ✓"}</button></div></div></div>`,
+               `<div class="o-wrap" data-id="${oEsc(o.id)}"><div class="o-delp"><button type="button" class="o-trash" aria-label="Видалити"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg></button></div><div class="o-oc" style="animation-delay:${k * 60}ms"><div class="o-c1"><b>${oEsc(o.n)}</b><span>${oEsc(o.d)}</span></div><div class="o-c2"><span class="o-amt">${oMoney(oTot(o))}</span>${o.pay === null ? "" : `<span class="o-pay${o.pay ? "" : " no"}">${o.pay ? "Оплачено" : "Не оплачено"}</span>`}<button type="button" class="o-st o-s${o.st} ${o.st === 1 ? "o-fin" : ""}">${O_STATUS[o.st]}${o.st < 1 ? " ›" : " ✓"}</button></div></div></div>`,
          )
          .join("") +
       (rows.length > vis.length
@@ -1218,6 +1220,8 @@ window.oTab = function (t, skipLoad) {
    try { sessionStorage.setItem(O_TAB_KEY, t); } catch (e) {}
    oq("tabO").classList.toggle("on", t === "o");
    oq("tabP").classList.toggle("on", t === "p");
+   oq("tabK").classList.toggle("on", t === "k");
+   oq("paneK").classList.toggle("o-hid", t !== "k");
    oq("paneO").classList.toggle("o-hid", t !== "o");
    oq("paneP").classList.toggle("o-hid", t !== "p");
    document.getElementById("ord").classList.toggle("p", t === "p");
@@ -1229,7 +1233,7 @@ function oInit() {
    let t = "o";
    let st = {};
    try {
-      t = sessionStorage.getItem(O_TAB_KEY) === "p" ? "p" : "o";
+      t = ["p", "k"].includes(sessionStorage.getItem(O_TAB_KEY)) ? sessionStorage.getItem(O_TAB_KEY) : "o";
       st = JSON.parse(sessionStorage.getItem(O_STATE_KEY) || "{}") || {};
    } catch (e) {}
    if (["all", "0", "1"].includes(st.f)) oFilter = st.f;
@@ -1260,3 +1264,72 @@ document.addEventListener("visibilitychange", () => {
       if (tabOn) loadOrders();
    }
 });
+
+/* ===================== ОПЛАТА (LiqPay) ===================== */
+const pq = (id) => document.getElementById("pay-" + id);
+let payOn = false;
+
+async function payApi(method, body) {
+   const token = await auth.currentUser.getIdToken();
+   const res = await fetch(method === "GET" ? "/api/pay?admin=1" : "/api/pay", {
+      method,
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: body ? JSON.stringify(body) : undefined,
+   });
+   const data = await res.json().catch(() => ({}));
+   if (!data.ok) throw new Error(data.error || "помилка сервера");
+   return data;
+}
+
+async function loadPay() {
+   try {
+      const d = await payApi("GET");
+      payOn = d.on;
+      pq("on").checked = d.on;
+      pq("pub").value = d.pub;
+      pq("priv").value = "";
+      pq("priv").placeholder = d.hasKey ? "************" : "";
+   } catch (e) {
+      console.error("Налаштування оплати не завантажились:", e);
+   }
+}
+
+pq("save").onclick = async () => {
+   const btn = pq("save");
+   btn.disabled = true;
+   try {
+      await payApi("POST", { pub: pq("pub").value, priv: pq("priv").value });
+      await loadPay();
+      btn.textContent = "✓ Збережено";
+      setTimeout(() => (btn.textContent = "Зберегти"), 1500);
+   } catch (e) {
+      oToast("Не збережено: " + e.message);
+   }
+   btn.disabled = false;
+};
+
+// Галочка змінюється лише після «Так»
+pq("on").onchange = () => {
+   const on = pq("on").checked;
+   pq("on").checked = payOn;
+   const ov = document.createElement("div");
+   ov.className = "pay-ov";
+   ov.innerHTML = `<div class="pay-dlg"><h3>${on ? "Увімкнути" : "Вимкнути"} оплату на сайті?</h3><p class="pay-hint">${on ? "Покупці платитимуть карткою після замовлення." : "Замовлення приходитимуть без оплати."}</p><div><button type="button" class="yes">Так</button><button type="button" class="no">Ні</button></div></div>`;
+   document.body.appendChild(ov);
+   const close = () => {
+      ov.classList.remove("on");
+      setTimeout(() => ov.remove(), 300);
+   };
+   ov.querySelector(".no").onclick = close;
+   ov.querySelector(".yes").onclick = async () => {
+      close();
+      try {
+         await payApi("POST", { on });
+         payOn = on;
+         pq("on").checked = on;
+      } catch (e) {
+         oToast(e.message);
+      }
+   };
+   requestAnimationFrame(() => requestAnimationFrame(() => ov.classList.add("on")));
+};

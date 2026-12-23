@@ -959,8 +959,22 @@ function applyDeliveryFields() {
 /* ======================
    TELEGRAM
    ====================== */
-async function sendToTelegram(text) {
-   return sendTelegramNotification({ Замовлення: text }, "Milfey");
+// Замовлення йде на /api/notify разом зі складом кошика; якщо оплата увімкнена, повертає {id, sum, no}
+async function sendOrder(text, items) {
+   try {
+      const res = await fetch("/api/notify", {
+         method: "POST",
+         headers: { "Content-Type": "application/json" },
+         body: JSON.stringify({
+            text: `🔔 <b>Milfey</b>\n━━━━━━━━━━━━\n<b>Замовлення:</b> ${text}`,
+            cart: items,
+            retail: isRetail(),
+         }),
+      });
+      return await res.json();
+   } catch (err) {
+      return { ok: false };
+   }
 }
 
 // символи < > & ламають HTML-повідомлення Telegram — замінюємо їх
@@ -1057,8 +1071,9 @@ window.submitOrder = async function () {
    });
    orderText += `\n💰 <b>Разом: ${total} грн</b>`;
 
-   const sent = await sendToTelegram(orderText);
-   if (!sent) {
+   const items = Object.keys(cart).map((id) => ({ id, qty: cart[id] }));
+   const sent = await sendOrder(orderText, items);
+   if (!sent.ok) {
       alert(
          "❌ Не вдалося відправити замовлення. Ваш кошик збережено — спробуйте ще раз.",
       );
@@ -1071,8 +1086,86 @@ window.submitOrder = async function () {
       btn.textContent = "В кошик";
       btn.classList.remove("added");
    });
-   showScreen("screenSuccess", "right");
+   if (sent.pay) showPayment(sent.pay, deliveryMethod === "nova");
+   else showSuccess(false);
 };
+
+/* ======================
+   ОПЛАТА
+   ====================== */
+const QR_LIB = "https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js";
+let payTimer = null;
+
+function showSuccess(paid) {
+   clearInterval(payTimer);
+   document.querySelector("#screenSuccess .success-text.bold").textContent = paid
+      ? "Оплату отримано. Ваше замовлення прийнято!"
+      : "Ваше замовлення прийнято!";
+   showScreen("screenSuccess", "right");
+}
+
+async function isPaid(id) {
+   try {
+      const r = await fetch(`/api/pay?o=${id}&check=1`);
+      return Boolean((await r.json()).paid);
+   } catch (e) {
+      return false;
+   }
+}
+
+// чекаємо на оплату (наприклад, з телефону по QR), не довше 15 хвилин
+function waitPayment(id) {
+   clearInterval(payTimer);
+   let left = 225;
+   payTimer = setInterval(async () => {
+      const shown = ["screenPay", "screenSuccess"].some((s) => document.getElementById(s).classList.contains("active"));
+      if (--left < 0 || !shown) return clearInterval(payTimer);
+      if (await isPaid(id)) showSuccess(true);
+   }, 4000);
+}
+
+function drawQR(url) {
+   const box = document.getElementById("payQr");
+   const draw = () => {
+      const qr = window.qrcode(0, "M");
+      qr.addData(url);
+      qr.make();
+      box.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 8, scalable: true });
+   };
+   box.innerHTML = "";
+   if (window.qrcode) return draw();
+   const s = document.createElement("script");
+   s.src = QR_LIB;
+   s.onload = draw;
+   document.head.appendChild(s);
+}
+
+function showPayment(pay, nova) {
+   const url = `${location.origin}/api/pay?o=${pay.id}`;
+   document.getElementById("payNo").textContent = pay.no ? `Замовлення № ${pay.no}` : "Замовлення";
+   document.getElementById("paySum").textContent = pay.sum + " грн";
+   document.getElementById("payNova").style.display = nova ? "" : "none";
+   document.getElementById("payBtn").href = url;
+   drawQR(url);
+   showScreen("screenPay", "right");
+   waitPayment(pay.id);
+}
+
+// повернення з LiqPay: /?paid=ID
+async function initPayReturn() {
+   const id = new URLSearchParams(location.search).get("paid");
+   if (!id || !/^[A-Za-z0-9]{10,40}$/.test(id)) return;
+   history.replaceState(null, "", "/");
+   toggleCart();
+   let paid = await isPaid(id);
+   for (let i = 0; !paid && i < 4; i++) {
+      await new Promise((r) => setTimeout(r, 2000));
+      paid = await isPaid(id);
+   }
+   if (paid) return showSuccess(true);
+   showSuccess(false);
+   waitPayment(id);
+}
 
 /* ======================
    ABOUT MODAL
@@ -1162,6 +1255,7 @@ renderModeUI();
 renderCartItems();
 loadProducts();
 initSwipeBack();
+initPayReturn();
 
 /* ======================
    HERO PARALLAX 3D

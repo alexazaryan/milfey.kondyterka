@@ -724,3 +724,16 @@ select:focus {
 #ord .o-trash:active{transform:scale(.9)}
 #ord .o-form input.o-err,#ord .o-form textarea.o-err{border-color:#e5483d;box-shadow:0 0 0 3px rgba(229,72,61,.15)}
 #o-modal .o-yes.g{background:#43a047}
+
+/* ОПЛАТА */
+.pay-box{background:#fff;border-radius:20px;box-shadow:0 4px 16px rgba(0,0,0,.08);padding:18px;font-family:"Nunito",sans-serif;color:#1a2d35}
+.pay-box label{display:block;font-weight:800;font-size:13px;margin:10px 0 4px}
+.pay-box label.pay-sw{display:flex;justify-content:space-between;align-items:center;font-size:16px;font-weight:900;margin-top:0}
+.pay-box input[type=text],.pay-box input[type=password]{width:100%;box-sizing:border-box;padding:11px;border:2px solid #e6f3f8;border-radius:12px;font:inherit;margin:0}
+.pay-box input[type=checkbox]{width:24px;height:24px;flex:none;margin:0;accent-color:#3eb0d8}
+.pay-box button,.pay-dlg button{width:100%;background:#3eb0d8;color:#fff;font:900 15px "Nunito",sans-serif;padding:14px;border:0;border-radius:50px;margin:14px 0 0;cursor:pointer}
+.pay-hint{font-size:13px;color:#7a939c;margin:10px 0 0}
+.pay-ov{position:fixed;inset:0;z-index:10000;background:rgba(26,45,53,.45);display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;visibility:hidden;transition:.3s}.pay-ov.on{opacity:1;visibility:visible}
+.pay-dlg{background:#fff;border-radius:20px;padding:22px;max-width:320px;width:100%;text-align:center;font-family:"Nunito",sans-serif;color:#1a2d35;transform:scale(.9);transition:.3s}.pay-ov.on .pay-dlg{transform:none}
+.pay-dlg div{display:flex;gap:10px}.pay-dlg button.no{background:#e6f3f8;color:#2c8db0}
+.o-pay{font:900 12px "Nunito",sans-serif;border-radius:50px;padding:4px 10px;background:#e8f6e9;color:#2e7d32;white-space:nowrap}.o-pay.no{background:#fdecec;color:#c62828}
