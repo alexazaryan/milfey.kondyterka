@@ -1121,6 +1121,16 @@ async function placeOrder() {
    orderText += `\n💰 <b>Разом: ${total} грн</b>`;
 
    const items = Object.keys(cart).map((id) => ({ id, qty: cart[id] }));
+   // нічого не змінили — повертаємо до того ж замовлення, без дубля
+   const prev = readPending();
+   if (prev && prev.text === orderText && prev.sig === cartSig(cart)) {
+      if (await isPaid(prev.id)) {
+         finishPaid(prev);
+         showSuccess(true);
+      } else showPayment(prev, prev.nova);
+      return;
+   }
+
    const sent = await sendOrder(orderText, items);
    if (!sent.ok) {
       alert(
@@ -1131,7 +1141,7 @@ async function placeOrder() {
 
    if (sent.pay) {
       // кошик не чистимо, доки замовлення не оплачене
-      const pending = { ...sent.pay, nova: deliveryMethod === "nova", sig: cartSig(cart) };
+      const pending = { ...sent.pay, nova: deliveryMethod === "nova", sig: cartSig(cart), text: orderText };
       savePending(pending);
       updateCartUI();
       showPayment(pending, pending.nova);
@@ -1215,6 +1225,11 @@ async function checkPending() {
    if (document.getElementById("drawer").classList.contains("open")) showSuccess(true);
    else paidUnseen = true;
 }
+
+// стрілка «назад» з оплати: на дані покупця (якщо кошик порожній — у кошик)
+window.backToOrder = function () {
+   showScreen(Object.keys(cart).length ? "screenOrder" : "screenCart", "left");
+};
 
 window.resumePayment = function () {
    const p = readPending();
