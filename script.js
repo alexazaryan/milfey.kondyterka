@@ -998,7 +998,7 @@ function escTg(value) {
    ====================== */
 /* дані покупця запам'ятовуються в його браузері, щоб не вводити щоразу */
 const BUYER_KEY = "milfeyBuyer";
-const BUYER_FIELDS = ["fName", "fLastName", "fPhone", "fEmail", "fCity", "fNova", "fAddress", "fCompany"];
+const BUYER_FIELDS = ["fName", "fLastName", "fPhone", "fCity", "fNova", "fAddress", "fCompany"];
 
 function saveBuyer() {
    const data = {};
@@ -1085,7 +1085,6 @@ async function placeOrder() {
    const name = val("fName");
    const lastName = val("fLastName");
    const phone = val("fPhone");
-   const email = val("fEmail");
    const comment = val("fComment");
 
    let orderText = `🛒 <b>Нове замовлення!</b>\n`;
@@ -1095,7 +1094,6 @@ async function placeOrder() {
    orderText += `👤 <b>Клієнт:</b> ${name} ${lastName}\n`;
    if (!isRetail()) orderText += `🏪 <b>Заклад / компанія:</b> ${val("fCompany")}\n`;
    orderText += `📞 <b>Телефон:</b> ${phone}\n`;
-   if (email) orderText += `✉️ <b>Email:</b> ${email}\n`;
    if (deliveryMethod === "nova") {
       orderText += `🚚 <b>Доставка:</b> Нова Пошта\n`;
       orderText += `📍 <b>Місто:</b> ${val("fCity")}\n`;
