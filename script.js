@@ -1395,6 +1395,8 @@ function initSwipeBack() {
    ====================== */
 initPhone();
 restoreBuyer();
+// зберігаємо одразу під час введення
+BUYER_FIELDS.forEach((id) => document.getElementById(id).addEventListener("input", saveBuyer));
 renderModeUI();
 renderCartItems();
 loadProducts();
