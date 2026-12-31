@@ -628,14 +628,21 @@
                   </div>
                   <div class="form-group">
                      <label class="form-label">Коментар</label>
-                     <input
+                     <textarea
                         class="form-input"
                         id="fComment"
-                        type="text"
+                        rows="1"
                         placeholder="Побажання до замовлення..."
                         maxlength="200"
-                     />
+                     ></textarea>
                      <div class="form-note">Необов'язково</div>
+                  </div>
+                  <div class="form-group" id="groupPay" style="display: none">
+                     <label class="form-label">Оплата</label>
+                     <div class="delivery-choice">
+                        <button type="button" class="delivery-opt active" id="optNow" onclick="choosePay(false)">Оплатити зараз<small>картка, Apple Pay, Google Pay</small></button>
+                        <button type="button" class="delivery-opt" id="optLater" onclick="choosePay(true)">При отриманні<small>коли заберете</small></button>
+                     </div>
                   </div>
                </div>
                <div class="drawer-foot">

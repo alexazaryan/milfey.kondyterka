@@ -2407,3 +2407,11 @@ body:has(.drawer.open) .partner-banner{display:none}
    opacity: 0.6;
    cursor: default;
 }
+
+/* коментар росте разом із текстом */
+textarea.form-input {
+   display: block;
+   resize: none;
+   overflow: hidden;
+   line-height: 1.4;
+}

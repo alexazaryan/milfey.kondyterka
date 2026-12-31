@@ -866,7 +866,28 @@ window.showScreen = function (toId, dir) {
    if (toId === "screenOrder") {
       fillOrderSummary();
       renderDeliveryChoice();
+      loadPayChoice();
    }
+};
+
+/* вибір «зараз / при отриманні» — тільки коли оплата увімкнена в адмінці */
+let payOn = false;
+let payLater = false;
+
+async function loadPayChoice() {
+   try {
+      const r = await fetch("/api/pay");
+      payOn = Boolean((await r.json()).on);
+   } catch (e) {
+      payOn = false;
+   }
+   document.getElementById("groupPay").style.display = payOn ? "" : "none";
+}
+
+window.choosePay = function (later) {
+   payLater = later;
+   document.getElementById("optNow").classList.toggle("active", !later);
+   document.getElementById("optLater").classList.toggle("active", later);
 };
 
 function fillOrderSummary() {
@@ -968,7 +989,7 @@ function applyDeliveryFields() {
    TELEGRAM
    ====================== */
 // Замовлення йде на /api/notify разом зі складом кошика; якщо оплата увімкнена, повертає {id, sum, no}
-async function sendOrder(text, items) {
+async function sendOrder(text, items, payLater) {
    try {
       const res = await fetch("/api/notify", {
          method: "POST",
@@ -977,6 +998,7 @@ async function sendOrder(text, items) {
             text: `🔔 <b>Milfey</b>\n━━━━━━━━━━━━\n<b>Замовлення:</b> ${text}`,
             cart: items,
             retail: isRetail(),
+            payLater,
          }),
       });
       return await res.json();
@@ -1085,7 +1107,8 @@ async function placeOrder() {
    const name = val("fName");
    const lastName = val("fLastName");
    const phone = val("fPhone");
-   const comment = val("fComment");
+   // переноси рядків — пробілами: у повідомленні та адмінці коментар читається одним рядком
+   const comment = val("fComment").replace(/\s*\n\s*/g, " ");
 
    let orderText = `🛒 <b>Нове замовлення!</b>\n`;
    orderText += isRetail()
@@ -1105,6 +1128,8 @@ async function placeOrder() {
       orderText += `🚚 <b>Доставка:</b> Самовивіз\n`;
    }
    if (comment) orderText += `💬 <b>Коментар:</b> ${comment}\n`;
+   const later = payOn && payLater;
+   if (later) orderText += `💵 <b>Оплата:</b> при отриманні\n`;
    orderText += `\n🧇 <b>Товари:</b>\n`;
 
    let total = 0;
@@ -1129,7 +1154,7 @@ async function placeOrder() {
       return;
    }
 
-   const sent = await sendOrder(orderText, items);
+   const sent = await sendOrder(orderText, items, later);
    if (!sent.ok) {
       alert(
          "❌ Не вдалося відправити замовлення. Ваш кошик збережено — спробуйте ще раз.",
@@ -1146,6 +1171,7 @@ async function placeOrder() {
    } else {
       savePending(null);
       clearCart();
+      choosePay(false);
       showSuccess(false);
    }
 }
@@ -1408,6 +1434,11 @@ function initSwipeBack() {
    ====================== */
 initPhone();
 restoreBuyer();
+const commentBox = document.getElementById("fComment");
+commentBox.addEventListener("input", () => {
+   commentBox.style.height = "auto";
+   commentBox.style.height = commentBox.scrollHeight + 4 + "px";
+});
 // зберігаємо одразу під час введення
 BUYER_FIELDS.forEach((id) => document.getElementById(id).addEventListener("input", saveBuyer));
 renderModeUI();
