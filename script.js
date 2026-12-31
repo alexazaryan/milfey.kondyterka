@@ -361,6 +361,7 @@ async function loadProducts() {
       const snapshot = snapRes.value;
       products = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
       restoreCart();
+      checkPending();
 
       if (!initialRouteApplied) {
          initialRouteApplied = true;
@@ -772,6 +773,7 @@ window.changeQty = function (id, delta) {
 
 function updateCartUI() {
    saveCart();
+   dropStalePending();
    const total = Object.values(cart).reduce((a, b) => a + b, 0);
    const desktopCount = document.getElementById("cartCountDesktop");
    const mobileCount = document.getElementById("cartCountMobile");
@@ -825,7 +827,7 @@ function renderCartItems() {
       </div>`;
    });
 
-   body.innerHTML = html;
+   body.innerHTML = pendingHTML() + html;
    foot.style.display = "";
    document.getElementById("totalPrice").textContent = sum + " грн";
    updateCartMinState(sum);
@@ -839,7 +841,13 @@ window.toggleCart = function () {
    document.getElementById("drawer").classList.toggle("open");
    document.getElementById("drawerOverlay").classList.toggle("open");
    document.body.style.overflow = isOpen ? "" : "hidden";
-   if (!isOpen) showScreen("screenCart", "left");
+   if (!isOpen) {
+      showScreen("screenCart", "left");
+      if (paidUnseen) {
+         paidUnseen = false;
+         showSuccess(true);
+      } else checkPending();
+   }
 
    const callBtn = document.getElementById("callBtn");
    if (callBtn) callBtn.style.display = isOpen ? "" : "none";
@@ -988,7 +996,47 @@ function escTg(value) {
 /* ======================
    ORDER FORM
    ====================== */
+/* дані покупця запам'ятовуються в його браузері, щоб не вводити щоразу */
+const BUYER_KEY = "milfeyBuyer";
+const BUYER_FIELDS = ["fName", "fLastName", "fPhone", "fEmail", "fCity", "fNova", "fAddress", "fCompany"];
+
+function saveBuyer() {
+   const data = {};
+   BUYER_FIELDS.forEach((id) => (data[id] = document.getElementById(id).value.trim()));
+   try {
+      localStorage.setItem(BUYER_KEY, JSON.stringify(data));
+   } catch (e) {}
+}
+
+function restoreBuyer() {
+   try {
+      const data = JSON.parse(localStorage.getItem(BUYER_KEY) || "{}");
+      BUYER_FIELDS.forEach((id) => {
+         if (typeof data[id] === "string" && data[id]) document.getElementById(id).value = data[id];
+      });
+   } catch (e) {}
+}
+
+// захист від подвійного натискання «Відправити замовлення»
+let sending = false;
+
 window.submitOrder = async function () {
+   if (sending) return;
+   const btn = document.getElementById("sendBtn");
+   const label = btn.textContent;
+   sending = true;
+   btn.disabled = true;
+   btn.textContent = "Відправляємо…";
+   try {
+      await placeOrder();
+   } finally {
+      sending = false;
+      btn.disabled = false;
+      btn.textContent = label;
+   }
+};
+
+async function placeOrder() {
    const sum = cartTotal();
    const min = minFor(deliveryMethod);
    if (sum < min) {
@@ -1017,6 +1065,7 @@ window.submitOrder = async function () {
    });
 
    if (hasError) return;
+   saveBuyer();
 
    // сторінка могла бути відкрита давно — беремо свіжу наявність перед відправкою
    try {
@@ -1080,19 +1129,99 @@ window.submitOrder = async function () {
       return;
    }
 
-   cart = {};
-   updateCartUI();
-   document.querySelectorAll(".add-btn").forEach((btn) => {
-      btn.textContent = "В кошик";
-      btn.classList.remove("added");
-   });
-   if (sent.pay) showPayment(sent.pay, deliveryMethod === "nova");
-   else showSuccess(false);
-};
+   if (sent.pay) {
+      // кошик не чистимо, доки замовлення не оплачене
+      const pending = { ...sent.pay, nova: deliveryMethod === "nova", sig: cartSig(cart) };
+      savePending(pending);
+      updateCartUI();
+      showPayment(pending, pending.nova);
+   } else {
+      savePending(null);
+      clearCart();
+      showSuccess(false);
+   }
+}
 
 /* ======================
    ОПЛАТА
    ====================== */
+/* неоплачене замовлення: запам'ятовуємо, щоб можна було повернутися до оплати */
+const PAY_KEY = "milfeyPay";
+let paidUnseen = false; // оплату побачили при закритому кошику
+
+function cartSig(items) {
+   return shopMode + "|" + Object.keys(items).sort().map((id) => id + ":" + items[id]).join(",");
+}
+
+function readPending() {
+   try {
+      const p = JSON.parse(localStorage.getItem(PAY_KEY) || "null");
+      return p && p.id ? p : null;
+   } catch (e) {
+      return null;
+   }
+}
+
+function savePending(p) {
+   try {
+      if (p) localStorage.setItem(PAY_KEY, JSON.stringify(p));
+      else localStorage.removeItem(PAY_KEY);
+   } catch (e) {}
+}
+
+// кошик змінили — стара сума вже не відповідає, плашку прибираємо
+function dropStalePending() {
+   if (!products.length) return;
+   const p = readPending();
+   if (p && p.sig !== cartSig(cart)) savePending(null);
+}
+
+function pendingHTML() {
+   const p = readPending();
+   if (!p) return "";
+   return `<div class="pay-wait">
+      <div>Замовлення${p.no ? " № " + p.no : ""} · ${p.sum} грн не оплачено</div>
+      <button class="btn-teal btn-full" onclick="resumePayment()">Продовжити оплату</button>
+    </div>`;
+}
+
+function clearCart() {
+   cart = {};
+   updateCartUI();
+   if (catalogState.view === "detail") renderDetailView(document.getElementById("productGrid"));
+}
+
+// замовлення оплачене: прибираємо плашку і кошик (якщо в ньому те саме, що оплатили)
+function finishPaid(p) {
+   if (!p) return;
+   const now = readPending();
+   if (now && now.id === p.id) savePending(null);
+   let items = cart;
+   if (!products.length) {
+      try {
+         items = JSON.parse(localStorage.getItem(CART_KEY) || "{}");
+      } catch (e) {}
+   }
+   if (cartSig(items) !== p.sig) return;
+   if (products.length) return clearCart();
+   cart = {};
+   saveCart();
+}
+
+async function checkPending() {
+   const p = readPending();
+   if (!p || !(await isPaid(p.id))) return;
+   finishPaid(p);
+   if (document.getElementById("drawer").classList.contains("open")) showSuccess(true);
+   else paidUnseen = true;
+}
+
+window.resumePayment = function () {
+   const p = readPending();
+   if (!p) return updateCartUI();
+   showPayment(p, p.nova);
+};
+
 const QR_LIB = "https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js";
 let payTimer = null;
 
@@ -1116,11 +1245,16 @@ async function isPaid(id) {
 // чекаємо на оплату (наприклад, з телефону по QR), не довше 15 хвилин
 function waitPayment(id) {
    clearInterval(payTimer);
+   const saved = readPending();
+   const order = saved && saved.id === id ? saved : null;
    let left = 225;
    payTimer = setInterval(async () => {
-      const shown = ["screenPay", "screenSuccess"].some((s) => document.getElementById(s).classList.contains("active"));
+      const shown = ["screenPay", "screenFail"].some((s) => document.getElementById(s).classList.contains("active"));
       if (--left < 0 || !shown) return clearInterval(payTimer);
-      if (await isPaid(id)) showSuccess(true);
+      if (await isPaid(id)) {
+         finishPaid(order);
+         showSuccess(true);
+      }
    }, 4000);
 }
 
@@ -1156,14 +1290,23 @@ async function initPayReturn() {
    const id = new URLSearchParams(location.search).get("paid");
    if (!id || !/^[A-Za-z0-9]{10,40}$/.test(id)) return;
    history.replaceState(null, "", "/");
+   const saved = readPending();
    toggleCart();
    let paid = await isPaid(id);
    for (let i = 0; !paid && i < 4; i++) {
       await new Promise((r) => setTimeout(r, 2000));
       paid = await isPaid(id);
    }
-   if (paid) return showSuccess(true);
-   showSuccess(false);
+   if (paid) {
+      if (saved && saved.id === id) finishPaid(saved);
+      return showSuccess(true);
+   }
+   document.getElementById("retryBtn").onclick = () => {
+      const p = readPending();
+      if (p && p.id === id) showPayment(p, p.nova);
+      else location.href = `/api/pay?o=${id}`;
+   };
+   showScreen("screenFail", "right");
    waitPayment(id);
 }
 
@@ -1251,11 +1394,16 @@ function initSwipeBack() {
    INIT
    ====================== */
 initPhone();
+restoreBuyer();
 renderModeUI();
 renderCartItems();
 loadProducts();
 initSwipeBack();
 initPayReturn();
+// покупець повернувся на вкладку магазину після оплати
+document.addEventListener("visibilitychange", () => {
+   if (!document.hidden) checkPending();
+});
 
 /* ======================
    HERO PARALLAX 3D

@@ -2388,3 +2388,22 @@ select:focus {
 a.pay-btn{display:block;text-align:center;text-decoration:none;box-sizing:border-box}
 /* поки відкритий кошик, банер партнера не закриває його */
 body:has(.drawer.open) .partner-banner{display:none}
+
+/* неоплачене замовлення в кошику */
+.pay-wait {
+   background: var(--cream);
+   border: 2px solid var(--yellow);
+   border-radius: 14px;
+   padding: 14px;
+   margin-bottom: 6px;
+   font-weight: 900;
+   font-size: 14px;
+   color: #1a2d35;
+}
+.pay-wait .btn-full {
+   margin-top: 10px;
+}
+#sendBtn:disabled {
+   opacity: 0.6;
+   cursor: default;
+}

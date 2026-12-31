@@ -652,7 +652,7 @@
                   </div>
                </div>
                <div class="drawer-foot">
-                  <button class="btn-teal btn-full" onclick="submitOrder()">
+                  <button class="btn-teal btn-full" id="sendBtn" onclick="submitOrder()">
                      Відправити замовлення →
                   </button>
                </div>
@@ -660,6 +660,7 @@
 
             <div class="drawer-screen right" id="screenPay">
             <div class="drawer-head">
+               <button class="drawer-back" onclick="showScreen('screenCart', 'left')">&#8592;</button>
                <h2>Оплата</h2>
                <button class="modal-close" onclick="toggleCart()">✕</button>
             </div>
@@ -675,9 +676,23 @@
                </p>
             </div>
             <div class="drawer-foot">
-               <a class="btn-teal btn-full pay-btn" id="payBtn" href="#"><span class="pay-ph">Оплатити</span><span class="pay-pc">Оплатити на цьому компʼютері</span></a>
+               <a class="btn-teal btn-full pay-btn" id="payBtn" href="#" target="_blank" rel="noopener"><span class="pay-ph">Оплатити</span><span class="pay-pc">Оплатити на цьому компʼютері</span></a>
             </div>
          </div>
+         <div class="drawer-screen right" id="screenFail">
+               <div class="drawer-head">
+                  <button class="drawer-back" onclick="showScreen('screenCart', 'left')">&#8592;</button>
+                  <h2>Замовлення</h2>
+                  <button class="modal-close" onclick="toggleCart()">✕</button>
+               </div>
+               <div class="drawer-body success-body">
+                  <div class="success-title">Замовлення ще не оплачене</div>
+                  <p class="success-text">Якщо ви вже оплатили, статус оновиться за хвилину.</p>
+               </div>
+               <div class="drawer-foot">
+                  <button class="btn-teal btn-full" id="retryBtn">Спробувати ще раз</button>
+               </div>
+            </div>
          <div class="drawer-screen right" id="screenSuccess">
                <div class="drawer-head">
                   <h2>Замовлення</h2>
