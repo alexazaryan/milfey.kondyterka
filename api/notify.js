@@ -203,7 +203,8 @@ module.exports = async (req, res) => {
       // заказ с сайта при включённой оплате: сохраняем и ждём оплату, в Telegram пока не шлём.
       // Если что-то не получилось — идём обычным путём, чтобы заказ не потерялся.
       let saved = "";
-      if (order && order.source === "site") {
+      // «при отриманні» — покупець платить пізніше, тому заказ іде одразу
+      if (order && order.source === "site" && !(body && body.payLater === true)) {
          try {
             if ((await lib.paySettings()).on) {
                saved = await saveOrder(order);
