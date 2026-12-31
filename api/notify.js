@@ -3,7 +3,8 @@
 // Сюда пишет сайт (заказы из корзины, «Співпраця») и AI-ассистент AzaCode (заказы через чат).
 // Если сообщение — это заказ (с сайта или через AI-ассистента), он ещё и сохраняется в Firestore (orders)
 // для вкладки «Замовлення» в админке. Сбой сохранения не мешает отправке в Telegram.
-// Если на сайте включена оплата, сумма к оплате считается здесь по ценам из базы.
+// Если на сайте включена оплата, сумма к оплате считается здесь по ценам из базы,
+// а заказ с сайта уходит в Telegram только после оплаты (его отправляет api/pay.js).
 const lib = require("./_lib");
 
 const FB_PROJECT = "milfey-kondyterka";
@@ -163,13 +164,14 @@ async function realSum(cart, retail) {
 }
 
 // Помечаем заказ как «к оплате»: сумма и номер. Сбой = заказ остаётся обычным, без оплаты.
-async function preparePayment(id, body) {
+async function preparePayment(id, body, text) {
    try {
       if (!(await lib.paySettings()).on) return null;
       const paySum = await realSum(body.cart, Boolean(body.retail));
       if (!paySum) return null;
       const no = await lib.countOrders().catch(() => 0);
-      await lib.setFields("orders/" + id, { paySum, no, paid: false });
+      // текст заказа сохраняем: после оплаты он уйдёт в Telegram
+      await lib.setFields("orders/" + id, { paySum, no, paid: false, tgText: text });
       return { id, sum: paySum, no };
    } catch (e) {
       console.error("payment prepare", e && e.message);
@@ -191,25 +193,42 @@ module.exports = async (req, res) => {
    if (!text.trim()) return res.status(400).json({ ok: false });
 
    try {
+      let order = null;
+      try {
+         order = parseOrder(text);
+      } catch (e) {
+         console.error("order parse failed", e && e.message);
+      }
+
+      // заказ с сайта при включённой оплате: сохраняем и ждём оплату, в Telegram пока не шлём.
+      // Если что-то не получилось — идём обычным путём, чтобы заказ не потерялся.
+      let saved = "";
+      if (order && order.source === "site") {
+         try {
+            if ((await lib.paySettings()).on) {
+               saved = await saveOrder(order);
+               const pay = saved ? await preparePayment(saved, body, text) : null;
+               if (pay) return res.status(200).json({ ok: true, pay });
+            }
+         } catch (e) {
+            console.error("payment order failed", e && e.message);
+         }
+      }
+
       const r = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
          method: "POST",
          headers: { "Content-Type": "application/json" },
          body: JSON.stringify({ chat_id: chat, text, parse_mode: "HTML", disable_web_page_preview: true }),
       });
       const data = await r.json().catch(() => ({}));
-      let pay = null;
-      if (data.ok) {
+      if (data.ok && order && !saved) {
          try {
-            const order = parseOrder(text);
-            if (order) {
-               const id = await saveOrder(order);
-               if (id && order.source === "site") pay = await preparePayment(id, body);
-            }
+            await saveOrder(order);
          } catch (e) {
             console.error("orders save failed", e && e.message);
          }
       }
-      return res.status(data.ok ? 200 : 502).json({ ok: Boolean(data.ok), pay });
+      return res.status(data.ok ? 200 : 502).json({ ok: Boolean(data.ok), pay: null });
    } catch (e) {
       return res.status(502).json({ ok: false });
    }

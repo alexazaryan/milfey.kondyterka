@@ -55,13 +55,19 @@ async function callback(data, signature, res) {
    const chat = process.env.TG_CHAT_ID;
    if (token && chat) {
       let text = `✅ <b>Оплачено: ${grn(o.paySum)}</b>${test ? " (тест)" : ""}\n`;
-      text += `Замовлення${o.no ? " № " + o.no : ""}: ${tg(o.name)}\n📞 ${tg(o.phone)}`;
+      text += `Замовлення${o.no ? " № " + o.no : ""}`;
+      // весь заказ приходит только сейчас, после оплаты
+      text += o.tgText ? `\n\n${o.tgText}` : `: ${tg(o.name)}\n📞 ${tg(o.phone)}`;
       if (o.total !== o.paySum) text += `\n⚠️ У замовленні вказано ${grn(o.total)} — перевірте суму`;
-      await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
-         method: "POST",
-         headers: { "Content-Type": "application/json" },
-         body: JSON.stringify({ chat_id: chat, text, parse_mode: "HTML" }),
-      }).catch(() => {});
+      // это единственное сообщение о заказе, поэтому при сбое Telegram пробуем ещё раз
+      for (let i = 0; i < 3; i++) {
+         const r = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ chat_id: chat, text, parse_mode: "HTML", disable_web_page_preview: true }),
+         }).catch(() => null);
+         if (r && r.ok) break;
+      }
    }
    return res.status(200).json({ ok: true });
 }
